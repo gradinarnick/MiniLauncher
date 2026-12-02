@@ -1,7 +1,12 @@
 package com.kolya.minilauncher;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
+import android.content.pm.ServiceInfo;
+import android.os.Build;
 import android.content.Intent;
 import android.net.VpnService;
 import android.os.ParcelFileDescriptor;
@@ -42,6 +47,15 @@ public class FilterVpn extends VpnService {
         } catch (Exception ignored) {}
     }
 
+    /** «Режим банка»: VPN выключается совсем, пока идёт пауза; потом служба включает его сама. */
+    static void bankPause(Context c) {
+        try {
+            c.startService(new Intent(c, FilterVpn.class).setAction("bank"));
+        } catch (Exception ignored) {}
+    }
+
+    private boolean bankNotice;
+
     static void restart(Context c) {
         try {
             if (VpnService.prepare(c) != null) return;
@@ -52,12 +66,24 @@ public class FilterVpn extends VpnService {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         prefs = new Prefs(this);
-        if (intent != null && "restart".equals(intent.getAction())) stopTun();
-        if (tun == null) startTun();
+        String action = intent != null ? intent.getAction() : null;
+        if ("restart".equals(action)) stopTun();
+        if ("bank".equals(action) || Guard.temp(prefs, "bank")) {
+            showBankNotice();
+            stopTun();
+        } else if (tun == null) {
+            startTun();
+        }
         if (watch == null) {
             watch = Executors.newSingleThreadScheduledExecutor();
             watch.scheduleWithFixedDelay(() -> {
                 try {
+                    if (Guard.temp(prefs, "bank")) {
+                        if (tun != null) stopTun();
+                    } else {
+                        if (tun == null) startTun();
+                        hideBankNotice();
+                    }
                     Net.ensureAccessibility(this);
                     Net.enforcePrivateDns(this);
                     Guard.enforceGrayscale(this, prefs);
@@ -88,6 +114,13 @@ public class FilterVpn extends VpnService {
                         b.addDisallowedApplication(n);
                     } catch (Exception ignored) {}
                 }
+            }
+            // Банк не видит «Фокус» совсем: его трафик идёт мимо VPN.
+            String bank = prefs.bankApp();
+            if (bank != null) {
+                try {
+                    b.addDisallowedApplication(bank);
+                } catch (Exception ignored) {}
             }
             b.setConfigureIntent(PendingIntent.getActivity(this, 0,
                     new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
@@ -171,6 +204,37 @@ public class FilterVpn extends VpnService {
         try {
             out.write(Dns.udp4(DNS_IP, dst, 53, dport, data));
         } catch (Exception ignored) {}
+    }
+
+    /** Пока VPN выключен ради банка, служба держится уведомлением — иначе Android её усыпит и VPN не вернётся. */
+    private void showBankNotice() {
+        if (bankNotice) return;
+        try {
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel("bank", "Режим банка", NotificationManager.IMPORTANCE_LOW));
+            Notification n = new Notification.Builder(this, "bank")
+                    .setSmallIcon(R.drawable.ill_unlock)
+                    .setContentTitle("Режим банка")
+                    .setContentText("Защита выключена до " + Guard.clock(prefs.until("bank")) + ", потом включится сама")
+                    .setOngoing(true)
+                    .setContentIntent(PendingIntent.getActivity(this, 1, new Intent(this, MainActivity.class),
+                            PendingIntent.FLAG_IMMUTABLE))
+                    .build();
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(7, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(7, n);
+            }
+            bankNotice = true;
+        } catch (Exception ignored) {}
+    }
+
+    private void hideBankNotice() {
+        if (!bankNotice) return;
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE);
+        } catch (Exception ignored) {}
+        bankNotice = false;
     }
 
     private synchronized void stopTun() {

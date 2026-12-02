@@ -598,7 +598,7 @@ public class MainActivity extends Activity {
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, pkg != null ? AppRepository.label(this, pkg) : "Приложение банка", 16, Ui.INK, true));
         txt.addView(Ui.text(this, active ? "Защита выключена до " + Guard.clock(prefs.until("bank"))
-                : "Защита выключится на 10 минут, чтобы банк заработал. Видео остаётся закрытым.", 13,
+                : "«Фокус» и VPN выключатся на 10 минут, чтобы банк заработал. Потом всё включится само.", 13,
                 active ? Ui.AMBER : Ui.SUB, false));
         row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
         TextView open = Ui.button(this, pkg == null ? "Выбрать" : "Открыть", Ui.BTN_PRIMARY);
@@ -618,6 +618,7 @@ public class MainActivity extends Activity {
     private void pickBank() {
         appPicker("Какое приложение — банк?", a -> {
             prefs.setBankApp(a.pkg);
+            FilterVpn.restart(this); // новый банк сразу идёт мимо VPN
             render();
         });
     }
@@ -632,6 +633,7 @@ public class MainActivity extends Activity {
         Runnable go = () -> {
             prefs.setUntil("bank", System.currentTimeMillis() + 10 * 60_000L);
             GuardService.pauseForBank();
+            FilterVpn.bankPause(this);
             toast(auto ? "Защита выключена на 10 минут" : "Защита выключена. После банка включи её на главном экране «Фокуса»");
             Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
             if (li != null) {
