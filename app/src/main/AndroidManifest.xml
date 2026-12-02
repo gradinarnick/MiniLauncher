@@ -5,6 +5,9 @@
     <!-- Сеть нужна только фильтру: он пересылает обычные DNS-запросы. Никаких данных наружу. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- «Режим банка»: пока VPN выключен, служба держится уведомлением и потом включает VPN обратно -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Видеть все приложения: правила, браузеры, VPN-приложения -->
     <uses-permission
@@ -98,10 +101,14 @@
         <service
             android:name=".FilterVpn"
             android:exported="false"
+            android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Pause of the local DNS filter while the user's bank app is open" />
         </service>
 
         <receiver
