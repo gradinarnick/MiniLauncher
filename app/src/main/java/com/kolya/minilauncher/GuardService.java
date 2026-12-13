@@ -172,7 +172,8 @@ public class GuardService extends AccessibilityService {
     // ------------------------------------------------------------ адресная строка браузера
 
     private void scanUrl(String pkg, boolean force) {
-        boolean video = Guard.videoFilterActive(prefs);
+        // Видеосайты не открывает NextDNS — из браузера из-за видео не выкидываем (просьба Коли).
+        boolean video = false;
         boolean night = Guard.nightSitesBlocked(prefs);
         if (!video && !night) return;
         long now = System.currentTimeMillis();
