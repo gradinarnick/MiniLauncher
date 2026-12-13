@@ -598,21 +598,21 @@ public class MainActivity extends Activity {
         col.addView(diag, Ui.lp(this, MATCH, WRAP, 10));
     }
 
-    /** Раз в день видео можно открыть на 15 минут без кода. Карточка есть на главном экране и в «Доступе». */
+    /** Видео без кода: 5 раз в день по 10 минут. Яркая карточка на главном экране и в «Доступе». */
     private void freeVideoCard(LinearLayout col) {
-        boolean used = prefs.freeUsedToday();
+        int left = prefs.freeLeft();
         long until = prefs.until("video");
-        boolean open = used && until > System.currentTimeMillis();
+        boolean open = until > System.currentTimeMillis();
 
         LinearLayout card = Ui.col(this);
         card.setPadding(dp(20), dp(20), dp(20), dp(20));
         int[] colors = open ? new int[]{0xFF10B981, 0xFF0EA5E9}
-                : used ? new int[]{0xFF94A3B8, 0xFF64748B}
-                : new int[]{0xFFF43F5E, 0xFF8B5CF6};
+                : left == 0 ? new int[]{0xFF94A3B8, 0xFF64748B}
+                : new int[]{0xFFFF0050, 0xFFFF7A00};
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
         g.setCornerRadius(dp(28));
         card.setBackground(g);
-        card.setElevation(dp(3));
+        card.setElevation(dp(4));
 
         LinearLayout top = Ui.row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -620,26 +620,39 @@ public class MainActivity extends Activity {
         top.addView(art);
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(14), 0, 0, 0);
-        txt.addView(Ui.text(this, open ? "Видео открыто" : "15 минут видео", 21, 0xFFFFFFFF, true));
-        txt.addView(Ui.text(this, open ? "до " + Guard.clock(until) + ", потом закроется само"
-                : used ? "Сегодня уже было. Завтра снова" : "Раз в день · без кода",
-                14, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 2));
+        txt.addView(Ui.text(this, open ? "YouTube открыт" : "YouTube " + Prefs.FREE_MINUTES + " минут", 22, 0xFFFFFFFF, true));
+        String sub = open ? "до " + Guard.clock(until) + ", потом закроется сам"
+                : left == 0 ? "На сегодня всё. Завтра снова " + Prefs.FREE_TIMES + " раз"
+                : "Осталось " + left + " из " + Prefs.FREE_TIMES + " сегодня · без кода";
+        txt.addView(Ui.text(this, sub, 14, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 2));
         top.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1f));
         card.addView(top);
 
-        if (!used) {
-            TextView btn = Ui.text(this, "▶  Смотреть", 17, colors[1], true);
+        // Точки: сколько раз осталось сегодня.
+        LinearLayout dots = Ui.row(this);
+        dots.setPadding(0, dp(12), 0, 0);
+        for (int k = 0; k < Prefs.FREE_TIMES; k++) {
+            View d = new View(this);
+            d.setBackground(Ui.round(k < left ? 0xFFFFFFFF : 0x55FFFFFF, dp(5)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(26), dp(8));
+            lp.rightMargin = dp(6);
+            dots.addView(d, lp);
+        }
+        card.addView(dots);
+
+        if (!open && left > 0) {
+            TextView btn = Ui.text(this, "▶  Смотреть " + Prefs.FREE_MINUTES + " минут", 18, colors[0], true);
             btn.setGravity(Gravity.CENTER);
-            btn.setPadding(dp(20), dp(15), dp(20), dp(15));
-            float r = dp(20);
+            btn.setPadding(dp(20), dp(16), dp(20), dp(16));
+            float r = dp(22);
             btn.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
-            card.addView(btn, Ui.lp(this, MATCH, WRAP, 16));
+            card.addView(btn, Ui.lp(this, MATCH, WRAP, 14));
             btn.setOnClickListener(v -> {
-                if (prefs.freeUsedToday()) return;
-                prefs.setFreeDay(Prefs.today());
-                prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
+                if (prefs.freeLeft() == 0 || prefs.until("video") > System.currentTimeMillis()) return;
+                prefs.useFree();
+                prefs.setUntil("video", System.currentTimeMillis() + Prefs.FREE_MINUTES * 60_000L);
                 Net.enforcePrivateDns(this);
-                toast(Guard.canControlSystem(this) ? "Видео открыто до " + Guard.clock(prefs.until("video"))
+                toast(Guard.canControlSystem(this) ? "YouTube открыт до " + Guard.clock(prefs.until("video"))
                         : "Открыто до " + Guard.clock(prefs.until("video")) + ". Выключи «Частный DNS», чтобы видео заработало");
                 render();
             });

@@ -118,10 +118,19 @@ final class Prefs {
 
     // ------------------------------------------------------------ видео без кода
 
-    /** День, когда видео последний раз открывали без кода (раз в день на 15 минут). */
+    /** Видео без кода: FREE_TIMES раз в день по FREE_MINUTES минут. */
+    static final int FREE_TIMES = 5, FREE_MINUTES = 10;
+
     int freeDay() { return sp.getInt("free_day", 0); }
-    void setFreeDay(int d) { sp.edit().putInt("free_day", d).commit(); }
-    boolean freeUsedToday() { return freeDay() == today(); }
+    /** Сколько раз сегодня уже открывали видео без кода. */
+    int freeUsedCount() { return freeDay() == today() ? sp.getInt("free_count", 1) : 0; }
+    int freeLeft() { return Math.max(0, FREE_TIMES - freeUsedCount()); }
+    boolean freeUsedToday() { return freeLeft() == 0; }
+    /** Отметить ещё один раз сегодня. */
+    void useFree() {
+        int n = freeUsedCount() + 1;
+        sp.edit().putInt("free_day", today()).putInt("free_count", n).commit();
+    }
 
     // ------------------------------------------------------------ банк
 
