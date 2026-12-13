@@ -171,13 +171,13 @@ final class Lists {
     /** Части имени пакета магазинов и соцсетей. */
     private static final String[] NIGHT_PKG_WORDS = {
             "ozon", "wildberries", "aliexpress", "temu", "shein", "avito", "joom", "lalafo", "olx", "ebay",
-            "mshop", "allegro", "market", "shop", "999", "telegram", "nekogram", "challegram", "tiktok", "instagram",
+            "mshop", "allegro", "market", "shop", "999", "tiktok", "instagram", // Telegram ночью открыт (просьба Коли)
     };
 
     /** Ночью эти сайты закрыты и в браузерах. */
     static final String[] NIGHT_DOMAINS = {
             "facebook.com", "fb.com", "vk.com", "vk.ru", "vk.me", "ok.ru", "twitter.com", "x.com", "t.co", "reddit.com",
-            "pinterest.com", "tumblr.com", "threads.net", "web.telegram.org", "t.me", "dzen.ru", "linkedin.com",
+            "pinterest.com", "tumblr.com", "threads.net", "dzen.ru", "linkedin.com",
             "ozon.ru", "ozon.com", "ozone.ru", "wildberries.ru", "wildberries.md", "wb.ru", "aliexpress.com",
             "aliexpress.ru", "aliexpress.us", "temu.com", "shein.com", "amazon.com", "amazon.de", "amazon.co.uk",
             "ebay.com", "avito.ru", "market.yandex.ru", "joom.com", "999.md", "lalafo.md", "olx.ua", "olx.pl",
