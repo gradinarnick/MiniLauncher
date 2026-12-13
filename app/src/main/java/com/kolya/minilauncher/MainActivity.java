@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     private final Runnable grayPage = this::grayPage;
     private final Runnable keyPage = this::keyPage;
     private final Runnable unlockPage = this::unlockPage;
+    private final Runnable morePage = this::morePage;
 
     private final Runnable refresher = new Runnable() {
         @Override
@@ -174,6 +175,16 @@ public class MainActivity extends Activity {
 
     /** Первый запуск: Библия доступна ночью, мессенджеры — с паузой 20 секунд. */
     private void preset() {
+        // Один раз: Telegram больше без паузы (раньше ставилась пауза 20 секунд).
+        if (!prefs.tgFreeDone()) {
+            for (AppEntry a : apps) {
+                String p = a.pkg.toLowerCase(Locale.ROOT);
+                boolean tg = p.contains("telegram") || p.contains("challegram") || p.contains("nekogram")
+                        || p.contains("nekox") || p.contains("exteragram");
+                if (tg && prefs.rule(a.pkg).startsWith("pause")) prefs.setRule(a.pkg, "allow");
+            }
+            prefs.setTgFreeDone();
+        }
         if (prefs.presetDone()) return;
         Set<String> night = prefs.nightAllowed();
         for (AppEntry a : apps) {
@@ -516,26 +527,23 @@ public class MainActivity extends Activity {
         head.addView(ht, new LinearLayout.LayoutParams(0, WRAP, 1));
         col.addView(head);
 
-        // ---- главная карточка
+        // ---- состояние: большая карточка только пока защита не настроена
         int done = stepsDone();
         boolean ok = done == 4;
-        LinearLayout hero = Ui.row(this);
-        hero.setPadding(dp(22), dp(22), dp(16), dp(22));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                ok ? new int[]{Ui.ACCENT, Ui.ACCENT2} : new int[]{0xFFF43F5E, 0xFFF59E0B});
-        g.setCornerRadius(dp(28));
-        hero.setBackground(g);
-        hero.setElevation(dp(3));
-        LinearLayout htxt = Ui.col(this);
-        htxt.addView(Ui.text(this, ok ? "Защита включена" : "Настрой защиту", 24, 0xFFFFFFFF, true));
-        htxt.addView(Ui.text(this, ok ? summary() : "Готово " + done + " из 4 шагов", 15, 0xE6FFFFFF, false),
-                Ui.lp(this, WRAP, WRAP, 6));
-        hero.addView(htxt, new LinearLayout.LayoutParams(0, WRAP, 1));
-        hero.addView(Ui.image(this, ok ? R.drawable.ill_shield : R.drawable.ill_setup, 92));
-        col.addView(hero);
-
-        // ---- шаги настройки
         if (!ok) {
+            LinearLayout hero = Ui.row(this);
+            hero.setPadding(dp(22), dp(22), dp(16), dp(22));
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFF43F5E, 0xFFF59E0B});
+            g.setCornerRadius(dp(28));
+            hero.setBackground(g);
+            hero.setElevation(dp(3));
+            LinearLayout htxt = Ui.col(this);
+            htxt.addView(Ui.text(this, "Настрой защиту", 24, 0xFFFFFFFF, true));
+            htxt.addView(Ui.text(this, "Готово " + done + " из 4 шагов", 15, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 6));
+            hero.addView(htxt, new LinearLayout.LayoutParams(0, WRAP, 1));
+            hero.addView(Ui.image(this, R.drawable.ill_setup, 92));
+            col.addView(hero);
+
             LinearLayout card = section(col, "Шаги настройки");
             step(card, 1, "Ключ Google Authenticator", "Коды для отключения будут только у жены", keyOn(), () -> open(keyPage));
             divider(card);
@@ -544,16 +552,24 @@ public class MainActivity extends Activity {
             step(card, 3, "Фильтр видео", "Закрывает видеосайты в любом браузере", filterOn(), this::startFilter);
             divider(card);
             step(card, 4, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
+        } else {
+            LinearLayout st = Ui.row(this);
+            st.setGravity(Gravity.CENTER_VERTICAL);
+            st.setPadding(dp(16), dp(14), dp(16), dp(14));
+            st.setBackground(Ui.round(0xFFECFDF5, dp(20)));
+            View dot = new View(this);
+            dot.setBackground(Ui.round(0xFF22C55E, dp(6)));
+            st.addView(dot, new LinearLayout.LayoutParams(dp(12), dp(12)));
+            LinearLayout stt = Ui.col(this);
+            stt.setPadding(dp(12), 0, 0, 0);
+            stt.addView(Ui.text(this, "Защита включена", 16, 0xFF065F46, true));
+            stt.addView(Ui.text(this, summary(), 13, 0xFF047857, false));
+            st.addView(stt, new LinearLayout.LayoutParams(0, WRAP, 1));
+            col.addView(st);
         }
 
-        // ---- видео без кода раз в день
+        // ---- главное: YouTube без кода
         if (prefs.videoBlock()) freeVideoCard(col);
-
-        // ---- общие входящие
-        inboxCard(col);
-
-        // ---- банк
-        bankCard(col);
 
         // ---- временный доступ сейчас
         Map<String, Long> active = prefs.activeUnlocks();
@@ -562,32 +578,35 @@ public class MainActivity extends Activity {
             activeUnlocksList(card, active);
         }
 
-        // ---- плитки
-        TextView h = Ui.text(this, "Ограничения", 14, Ui.SUB, true);
-        h.setPadding(dp(6), 0, 0, 0);
-        col.addView(h, Ui.lp(this, WRAP, WRAP, 20));
-
-        boolean vf = Guard.videoFilterActive(prefs);
-        String videoState = vf ? "Заблокировано" : prefs.videoBlock() ? "Открыто временно" : "Выключено";
-        int videoColor = vf ? Ui.RED : prefs.videoBlock() ? Ui.AMBER : Ui.SUB;
+        // ---- четыре раздела
+        String nightState = !prefs.nightMode() ? "Выключен" : Guard.nightNow(prefs) ? "Сейчас ночь" : Guard.nightRange(prefs);
         int rules = 0;
         for (String r : prefs.rules().values()) if (!"allow".equals(r)) rules++;
-        String nightState = !prefs.nightMode() ? "Выключен" : Guard.nightNow(prefs) ? "Сейчас ночь" : Guard.nightRange(prefs);
-
         LinearLayout r1 = Ui.row(this);
-        tile(r1, R.drawable.ill_video_off, 0xFFFFE4E6, "Видео", videoState, videoColor, () -> open(videoPage));
+        tile(r1, R.drawable.ill_moon, 0xFFE0E7FF, "Ночь", nightState, Ui.ACCENT, () -> open(nightPage));
         tile(r1, R.drawable.ill_apps, 0xFFDCFCE7, "Приложения", rules == 0 ? "Нет правил" : rulesText(rules), Ui.GREEN, () -> open(appsPage));
-        col.addView(r1, Ui.lp(this, MATCH, WRAP, 8));
+        col.addView(r1, Ui.lp(this, MATCH, WRAP, 18));
         LinearLayout r2 = Ui.row(this);
-        tile(r2, R.drawable.ill_moon, 0xFFE0E7FF, "Ночь", nightState, Ui.ACCENT, () -> open(nightPage));
-        tile(r2, R.drawable.ill_gray, 0xFFF1F5F9, "Чёрно-белый", prefs.grayscale() ? "Включён" : "Выключен", Ui.INK, () -> open(grayPage));
+        tile(r2, R.drawable.ill_unlock, 0xFFE0F2FE, "Открыть по коду", active.isEmpty() ? "Код жены" : "Открыто", 0xFF0369A1, () -> open(unlockPage));
+        tile(r2, R.drawable.ill_key, 0xFFF1F5F9, "Ещё", "Банк, сообщения, ключ", Ui.SUB, () -> open(morePage));
         col.addView(r2, Ui.lp(this, MATCH, WRAP, 12));
-        LinearLayout r3 = Ui.row(this);
-        tile(r3, R.drawable.ill_unlock, 0xFFE0F2FE, "Доступ", active.isEmpty() ? "По коду" : "Открыто", 0xFF0369A1, () -> open(unlockPage));
-        tile(r3, R.drawable.ill_key, 0xFFEDE9FE, "Ключ", keyOn() ? "Настроен" : "Не настроен", keyOn() ? Ui.GREEN : Ui.RED, () -> open(keyPage));
-        col.addView(r3, Ui.lp(this, MATCH, WRAP, 12));
+    }
 
-        TextView foot = Ui.text(this, "Ужесточить можно всегда. Ослабить — только по коду из Google Authenticator владельца ключа.",
+    /** Всё редкое — на одной странице «Ещё». */
+    private void morePage() {
+        LinearLayout col = page("Ещё");
+        LinearLayout card = section(col, "Настройки");
+        boolean vf = Guard.videoFilterActive(prefs);
+        navRow(card, R.drawable.ill_video_off, "Видео", vf ? "Заблокировано" : prefs.videoBlock() ? "Открыто временно" : "Выключено", () -> open(videoPage));
+        divider(card);
+        navRow(card, R.drawable.ill_gray, "Чёрно-белый экран", prefs.grayscale() ? "Включён" : "Выключен", () -> open(grayPage));
+        divider(card);
+        navRow(card, R.drawable.ill_key, "Ключ Google Authenticator", keyOn() ? "Настроен" : "Не настроен", () -> open(keyPage));
+
+        bankCard(col);
+        inboxCard(col);
+
+        TextView foot = Ui.text(this, "Ужесточить можно всегда. Ослабить — только по коду жены или кнопкой «YouTube 10 минут».",
                 13, Ui.SUB, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(dp(16), 0, dp(16), 0);
@@ -596,6 +615,21 @@ public class MainActivity extends Activity {
         diag.setGravity(Gravity.CENTER);
         diag.setAlpha(0.7f);
         col.addView(diag, Ui.lp(this, MATCH, WRAP, 10));
+    }
+
+    private void navRow(LinearLayout card, int ill, String title, String sub, Runnable click) {
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.image(this, ill, 40));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, title, 16, Ui.INK, true));
+        txt.addView(Ui.text(this, sub, 13, Ui.SUB, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        row.addView(Ui.text(this, "›", 24, Ui.SUB, false));
+        row.setPadding(0, dp(8), 0, dp(8));
+        Ui.clickable(row, 12, click);
+        card.addView(row);
     }
 
     /** Видео без кода: 5 раз в день по 10 минут. Яркая карточка на главном экране и в «Доступе». */

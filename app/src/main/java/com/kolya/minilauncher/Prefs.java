@@ -142,4 +142,6 @@ final class Prefs {
 
     boolean presetDone() { return sp.getBoolean("preset_done", false); }
     void setPresetDone() { sp.edit().putBoolean("preset_done", true).commit(); }
+    boolean tgFreeDone() { return sp.getBoolean("tg_free_done", false); }
+    void setTgFreeDone() { sp.edit().putBoolean("tg_free_done", true).commit(); }
 }

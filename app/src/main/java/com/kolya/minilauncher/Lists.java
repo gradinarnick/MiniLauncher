@@ -144,9 +144,8 @@ final class Lists {
 
     /** Мессенджеры и соцсети, в которых «залипают»: по умолчанию пауза 20 секунд. */
     static final Set<String> DISTRACTING = new HashSet<>(Arrays.asList(
-            "org.telegram.messenger", "org.telegram.messenger.web", "org.telegram.messenger.beta",
-            "org.telegram.plus", "org.thunderdog.challegram", "nekox.messenger", "tw.nekomimi.nekogram",
-            "com.exteragram.messenger", "com.twitter.android", "com.reddit.frontpage", "com.discord",
+            // Telegram без паузы: в нём пишут по делу (просьба Коли).
+            "com.twitter.android", "com.reddit.frontpage", "com.discord",
             "ru.yandex.searchplugin"
     ));
 
