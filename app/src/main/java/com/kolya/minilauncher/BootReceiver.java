@@ -8,6 +8,11 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent intent) {
+        if (Guard.RETIRED) {
+            Guard.retire(c);
+            FilterVpn.start(c);
+            return;
+        }
         Net.ensureAccessibility(c);
         Net.enforcePrivateDns(c);
         Guard.enforceGrayscale(c, new Prefs(c));

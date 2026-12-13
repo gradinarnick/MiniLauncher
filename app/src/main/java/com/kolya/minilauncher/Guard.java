@@ -36,6 +36,27 @@ final class Guard {
 
     static final Verdict ALLOW = new Verdict(OK, null, null, 0, 0, false);
 
+    /** «Фокус» выключен по просьбе Коли: ничего не блокирует и снимает свою защиту, чтобы его можно было удалить. */
+    static final boolean RETIRED = true;
+
+    /** Снять всё, что «Фокус» менял в телефоне: администратор, чёрно-белый экран, «Частный DNS». */
+    static void retire(Context c) {
+        try {
+            android.app.admin.DevicePolicyManager dpm = c.getSystemService(android.app.admin.DevicePolicyManager.class);
+            android.content.ComponentName admin = new android.content.ComponentName(c, AdminReceiver.class);
+            if (dpm != null && dpm.isAdminActive(admin)) dpm.removeActiveAdmin(admin);
+        } catch (Exception ignored) {}
+        if (canControlSystem(c)) {
+            if (isPhoneGrayscale(c)) setPhoneGrayscale(c, false);
+            try {
+                ContentResolver cr = c.getContentResolver();
+                if ("hostname".equals(Settings.Global.getString(cr, "private_dns_mode"))) {
+                    Settings.Global.putString(cr, "private_dns_mode", "opportunistic");
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
     private Guard() {}
 
     // ------------------------------------------------------------ время
@@ -85,6 +106,7 @@ final class Guard {
     // ------------------------------------------------------------ главное решение
 
     static Verdict check(Context c, Prefs p, String pkg, long now) {
+        if (RETIRED) return ALLOW;
         if (pkg == null || pkg.equals(c.getPackageName()) || Lists.isAlwaysAllowed(pkg)) return ALLOW;
         if (temp(p, "all")) return ALLOW;
 
@@ -194,6 +216,7 @@ final class Guard {
     }
 
     static void enforceGrayscale(Context c, Prefs p) {
+        if (RETIRED) return;
         if (!p.grayscale() || temp(p, "all") || !canControlSystem(c) || isPhoneGrayscale(c)) return;
         setPhoneGrayscale(c, true);
     }

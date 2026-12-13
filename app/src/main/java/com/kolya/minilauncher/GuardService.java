@@ -67,6 +67,14 @@ public class GuardService extends AccessibilityService {
 
     @Override
     protected void onServiceConnected() {
+        if (Guard.RETIRED) {
+            Guard.retire(this);
+            FilterVpn.start(this); // остановит VPN
+            try {
+                disableSelf();
+            } catch (Exception ignored) {}
+            return;
+        }
         instance = this;
         prefs = new Prefs(this);
         Lists.refresh(this);

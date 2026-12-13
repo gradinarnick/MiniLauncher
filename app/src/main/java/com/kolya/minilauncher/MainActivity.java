@@ -56,6 +56,7 @@ import java.util.function.Consumer;
 /** Главный экран «Фокуса»: плитки с картинками и экраны настроек. */
 public class MainActivity extends Activity {
     private static final int REQ_VPN = 11, REQ_ADMIN = 12;
+    private boolean retireAsked;
 
     private Prefs prefs;
     private FrameLayout host;
@@ -126,6 +127,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (Guard.RETIRED) {
+            Guard.retire(this);
+            FilterVpn.start(this);
+            GuardService g = GuardService.instance;
+            if (g != null) GuardService.pauseForBank(); // выключает службу защиты
+            if (!retireAsked) {
+                retireAsked = true;
+                toast("Защита «Фокуса» снята. Его можно удалить.");
+                handler.postDelayed(() -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + getPackageName())));
+                    } catch (Exception ignored) {}
+                }, 1200);
+            }
+        }
         Net.ensureAccessibility(this);
         Net.enforcePrivateDns(this);
         Guard.enforceGrayscale(this, prefs);

@@ -41,6 +41,12 @@ public class FilterVpn extends VpnService {
     private Prefs prefs;
 
     static void start(Context c) {
+        if (Guard.RETIRED) {
+            try {
+                c.stopService(new Intent(c, FilterVpn.class));
+            } catch (Exception ignored) {}
+            return;
+        }
         try {
             if (VpnService.prepare(c) != null) return; // нет согласия — его даёт экран «Фокуса»
             c.startService(new Intent(c, FilterVpn.class));
@@ -57,6 +63,7 @@ public class FilterVpn extends VpnService {
     private boolean bankNotice;
 
     static void restart(Context c) {
+        if (Guard.RETIRED) return;
         try {
             if (VpnService.prepare(c) != null) return;
             c.startService(new Intent(c, FilterVpn.class).setAction("restart"));
@@ -65,6 +72,11 @@ public class FilterVpn extends VpnService {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (Guard.RETIRED) {
+            stopTun();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         prefs = new Prefs(this);
         String action = intent != null ? intent.getAction() : null;
         if ("restart".equals(action)) stopTun();
