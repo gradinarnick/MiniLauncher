@@ -213,6 +213,8 @@ final class Lists {
     // ------------------------------------------------------------ то, что зависит от телефона
 
     static volatile Set<String> browsers = Collections.emptySet();
+    /** Единственный браузер, который работает при блоке видео: Chrome, а если его нет — браузер по умолчанию. */
+    static volatile String mainBrowser = "com.android.chrome";
     static volatile Set<String> vpnApps = Collections.emptySet();
     static volatile Set<String> launchers = Collections.emptySet();
     static volatile Set<String> nightSystem = Collections.emptySet();
@@ -275,7 +277,20 @@ final class Lists {
         nd.removeAll(n);
         nd.remove(self);
 
+        String main = "com.android.chrome";
+        if (!b.contains(main)) {
+            try {
+                ResolveInfo def = pm.resolveActivity(web, PackageManager.MATCH_DEFAULT_ONLY);
+                if (def != null && def.activityInfo != null && b.contains(def.activityInfo.packageName)) {
+                    main = def.activityInfo.packageName;
+                } else if (!b.isEmpty()) {
+                    main = b.iterator().next();
+                }
+            } catch (Exception ignored) {}
+        }
+
         nightDefault = nd;
+        mainBrowser = main;
         browsers = b;
         vpnApps = v;
         launchers = l;
@@ -296,6 +311,7 @@ final class Lists {
     static boolean isSettingsLike(String pkg) { return SETTINGS_LIKE.contains(pkg); }
     static boolean isInstaller(String pkg) { return INSTALLERS.contains(pkg); }
     static boolean isBrowser(String pkg) { return browsers.contains(pkg); }
+    static String mainBrowserName() { return "com.android.chrome".equals(mainBrowser) ? "Chrome" : "основной браузер"; }
 
     /** Окна, которые не считаются «открытым приложением» (клавиатура, шторка, системные диалоги). */
     static boolean isTransparent(String pkg) {

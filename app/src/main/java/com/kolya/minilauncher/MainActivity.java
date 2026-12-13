@@ -1299,6 +1299,22 @@ public class MainActivity extends Activity {
             activeUnlocksList(card, active);
         }
 
+        LinearLayout free = section(col, "Без кода");
+        boolean used = prefs.freeUsedToday();
+        free.addView(Ui.text(this, used ? "Сегодня уже использовано. Завтра можно снова."
+                : "Раз в день можно открыть видео на 15 минут без кода.", 14, Ui.SUB, false));
+        if (!used) {
+            TextView freeBtn = Ui.button(this, "Открыть видео на 15 мин", Ui.BTN_SOFT);
+            free.addView(freeBtn, Ui.lp(this, MATCH, WRAP, 10));
+            freeBtn.setOnClickListener(v -> {
+                if (prefs.freeUsedToday()) return;
+                prefs.setFreeDay(Prefs.today());
+                prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
+                toast("Видео открыто до " + Guard.clock(prefs.until("video")));
+                render();
+            });
+        }
+
         LinearLayout what = section(col, "Что открыть");
         choice(what, "Только видео", "YouTube и видеосайты; ночь и правила остаются", "video".equals(unlockScope), () -> {
             unlockScope = "video";

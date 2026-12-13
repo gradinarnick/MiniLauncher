@@ -103,6 +103,11 @@ final class Guard {
                         "Видеоприложения закрыты.\nВременный доступ — только по коду владельца ключа.",
                         R.drawable.ill_video_off, 0, false);
             }
+            if (Lists.isBrowser(pkg) && !pkg.equals(Lists.mainBrowser)) {
+                return new Verdict(BLOCK, "Этот браузер закрыт",
+                        "Пока действует блок видео, работает только " + Lists.mainBrowserName() + ".\nВ других браузерах фильтр можно обойти.",
+                        R.drawable.ill_video_off, 0, false);
+            }
             if (Lists.isBrowser(pkg) && (!FilterVpn.running || Net.privateDnsBypass(c))) {
                 return new Verdict(BLOCK, "Фильтр видео выключен",
                         "Пока фильтр сети не работает, браузеры закрыты.\nОткрой «Фокус» и включи фильтр.",

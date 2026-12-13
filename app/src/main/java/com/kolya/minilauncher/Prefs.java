@@ -95,7 +95,7 @@ final class Prefs {
 
     // ------------------------------------------------------------ время в приложениях за сегодня
 
-    private static int today() {
+    static int today() {
         Calendar c = Calendar.getInstance();
         return c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR);
     }
@@ -115,6 +115,13 @@ final class Prefs {
     void addUsage(String pkg, long ms) {
         sp.edit().putString("use:" + pkg, today() + ":" + (usedToday(pkg) + ms)).apply();
     }
+
+    // ------------------------------------------------------------ видео без кода
+
+    /** День, когда видео последний раз открывали без кода (раз в день на 15 минут). */
+    int freeDay() { return sp.getInt("free_day", 0); }
+    void setFreeDay(int d) { sp.edit().putInt("free_day", d).commit(); }
+    boolean freeUsedToday() { return freeDay() == today(); }
 
     // ------------------------------------------------------------ банк
 
