@@ -546,6 +546,9 @@ public class MainActivity extends Activity {
             step(card, 4, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
         }
 
+        // ---- видео без кода раз в день
+        if (prefs.videoBlock()) freeVideoCard(col);
+
         // ---- общие входящие
         inboxCard(col);
 
@@ -589,6 +592,27 @@ public class MainActivity extends Activity {
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(dp(16), 0, dp(16), 0);
         col.addView(foot, Ui.lp(this, MATCH, WRAP, 22));
+    }
+
+    /** Раз в день видео можно открыть на 15 минут без кода. Карточка есть на главном экране и в «Доступе». */
+    private void freeVideoCard(LinearLayout col) {
+        LinearLayout free = section(col, "Без кода");
+        boolean used = prefs.freeUsedToday();
+        free.addView(Ui.text(this, used ? "Сегодня уже использовано. Завтра можно снова."
+                : "Раз в день можно открыть видео на 15 минут без кода.", 14, Ui.SUB, false));
+        if (!used) {
+            TextView freeBtn = Ui.button(this, "Открыть видео на 15 мин", Ui.BTN_SOFT);
+            free.addView(freeBtn, Ui.lp(this, MATCH, WRAP, 10));
+            freeBtn.setOnClickListener(v -> {
+                if (prefs.freeUsedToday()) return;
+                prefs.setFreeDay(Prefs.today());
+                prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
+                Net.enforcePrivateDns(this);
+                toast(Guard.canControlSystem(this) ? "Видео открыто до " + Guard.clock(prefs.until("video"))
+                        : "Открыто до " + Guard.clock(prefs.until("video")) + ". Выключи «Частный DNS», чтобы видео заработало");
+                render();
+            });
+        }
     }
 
     // ================================================================== сообщения
@@ -1333,23 +1357,7 @@ public class MainActivity extends Activity {
             activeUnlocksList(card, active);
         }
 
-        LinearLayout free = section(col, "Без кода");
-        boolean used = prefs.freeUsedToday();
-        free.addView(Ui.text(this, used ? "Сегодня уже использовано. Завтра можно снова."
-                : "Раз в день можно открыть видео на 15 минут без кода.", 14, Ui.SUB, false));
-        if (!used) {
-            TextView freeBtn = Ui.button(this, "Открыть видео на 15 мин", Ui.BTN_SOFT);
-            free.addView(freeBtn, Ui.lp(this, MATCH, WRAP, 10));
-            freeBtn.setOnClickListener(v -> {
-                if (prefs.freeUsedToday()) return;
-                prefs.setFreeDay(Prefs.today());
-                prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
-                Net.enforcePrivateDns(this);
-                toast(Guard.canControlSystem(this) ? "Видео открыто до " + Guard.clock(prefs.until("video"))
-                        : "Открыто до " + Guard.clock(prefs.until("video")) + ". Выключи «Частный DNS», чтобы видео заработало");
-                render();
-            });
-        }
+        freeVideoCard(col);
 
         LinearLayout what = section(col, "Что открыть");
         choice(what, "Только видео", "YouTube и видеосайты; ночь и правила остаются", "video".equals(unlockScope), () -> {
