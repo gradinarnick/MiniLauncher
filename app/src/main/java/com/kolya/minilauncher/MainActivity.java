@@ -592,6 +592,10 @@ public class MainActivity extends Activity {
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(dp(16), 0, dp(16), 0);
         col.addView(foot, Ui.lp(this, MATCH, WRAP, 22));
+        TextView diag = Ui.text(this, Net.dnsStatus(this), 11, Ui.SUB, false);
+        diag.setGravity(Gravity.CENTER);
+        diag.setAlpha(0.7f);
+        col.addView(diag, Ui.lp(this, MATCH, WRAP, 10));
     }
 
     /** Раз в день видео можно открыть на 15 минут без кода. Карточка есть на главном экране и в «Доступе». */

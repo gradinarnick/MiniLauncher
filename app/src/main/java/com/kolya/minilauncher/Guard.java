@@ -130,6 +130,7 @@ final class Guard {
                         "Пока действует блок видео, работает только " + Lists.mainBrowserName() + ".\nВ других браузерах фильтр можно обойти.",
                         R.drawable.ill_video_off, 0, false);
             }
+            if (Lists.isBrowser(pkg) && !Net.dnsFilterOn(c)) Net.enforcePrivateDns(c); // с разрешением — включаем сами
             if (Lists.isBrowser(pkg) && !Net.dnsFilterOn(c)) {
                 return new Verdict(BLOCK, "Фильтр видео выключен",
                         "Пока не включён «Частный DNS», браузеры закрыты.\nНастройки → Подключения → Частный DNS →\n" + Net.NEXTDNS,

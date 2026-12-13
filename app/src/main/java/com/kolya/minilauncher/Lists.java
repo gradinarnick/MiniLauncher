@@ -192,7 +192,7 @@ final class Lists {
     private static final Set<String> SETTINGS_LIKE = new HashSet<>(Arrays.asList(
             "com.android.settings", "com.google.android.packageinstaller", "com.android.packageinstaller",
             "com.samsung.android.packageinstaller", "com.google.android.permissioncontroller",
-            "com.android.permissioncontroller", "com.android.systemui", "com.samsung.android.lool",
+            "com.android.permissioncontroller", "com.samsung.android.lool", // шторку (systemui) не трогаем
             "com.samsung.android.sm.devicesecurity", "com.miui.securitycenter", "com.coloros.safecenter",
             "com.android.vpndialogs", "com.google.android.apps.wellbeing", "com.samsung.android.forest"
     ));

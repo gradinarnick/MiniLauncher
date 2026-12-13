@@ -27,6 +27,18 @@ final class Net {
      * С разрешением с компьютера «Фокус» сам держит «Частный DNS»: фильтр включён, пока действует блок видео,
      * и выключен на время открытого доступа или режима банка.
      */
+    /** Строка для экрана «Фокуса»: что сейчас с «Частным DNS» и правами (чтобы видеть причину блокировки). */
+    static String dnsStatus(Context c) {
+        String mode = "?", spec = "?";
+        try {
+            ContentResolver cr = c.getContentResolver();
+            mode = String.valueOf(Settings.Global.getString(cr, "private_dns_mode"));
+            spec = String.valueOf(Settings.Global.getString(cr, "private_dns_specifier"));
+        } catch (Exception ignored) {}
+        return "DNS: " + mode + " " + spec + " · права: " + (Guard.canControlSystem(c) ? "да" : "нет")
+                + " · браузер: " + Lists.mainBrowser;
+    }
+
     static void enforcePrivateDns(Context c) {
         if (Guard.RETIRED || !Guard.canControlSystem(c)) return;
         try {
