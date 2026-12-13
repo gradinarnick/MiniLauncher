@@ -596,14 +596,41 @@ public class MainActivity extends Activity {
 
     /** Раз в день видео можно открыть на 15 минут без кода. Карточка есть на главном экране и в «Доступе». */
     private void freeVideoCard(LinearLayout col) {
-        LinearLayout free = section(col, "Без кода");
         boolean used = prefs.freeUsedToday();
-        free.addView(Ui.text(this, used ? "Сегодня уже использовано. Завтра можно снова."
-                : "Раз в день можно открыть видео на 15 минут без кода.", 14, Ui.SUB, false));
+        long until = prefs.until("video");
+        boolean open = used && until > System.currentTimeMillis();
+
+        LinearLayout card = Ui.col(this);
+        card.setPadding(dp(20), dp(20), dp(20), dp(20));
+        int[] colors = open ? new int[]{0xFF10B981, 0xFF0EA5E9}
+                : used ? new int[]{0xFF94A3B8, 0xFF64748B}
+                : new int[]{0xFFF43F5E, 0xFF8B5CF6};
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        g.setCornerRadius(dp(28));
+        card.setBackground(g);
+        card.setElevation(dp(3));
+
+        LinearLayout top = Ui.row(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView art = Ui.image(this, R.drawable.ill_play, 68);
+        top.addView(art);
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(14), 0, 0, 0);
+        txt.addView(Ui.text(this, open ? "Видео открыто" : "15 минут видео", 21, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, open ? "до " + Guard.clock(until) + ", потом закроется само"
+                : used ? "Сегодня уже было. Завтра снова" : "Раз в день · без кода",
+                14, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 2));
+        top.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        card.addView(top);
+
         if (!used) {
-            TextView freeBtn = Ui.button(this, "Открыть видео на 15 мин", Ui.BTN_SOFT);
-            free.addView(freeBtn, Ui.lp(this, MATCH, WRAP, 10));
-            freeBtn.setOnClickListener(v -> {
+            TextView btn = Ui.text(this, "▶  Смотреть", 17, colors[1], true);
+            btn.setGravity(Gravity.CENTER);
+            btn.setPadding(dp(20), dp(15), dp(20), dp(15));
+            float r = dp(20);
+            btn.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+            card.addView(btn, Ui.lp(this, MATCH, WRAP, 16));
+            btn.setOnClickListener(v -> {
                 if (prefs.freeUsedToday()) return;
                 prefs.setFreeDay(Prefs.today());
                 prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
@@ -613,6 +640,11 @@ public class MainActivity extends Activity {
                 render();
             });
         }
+
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 16));
+        art.setScaleX(0.85f);
+        art.setScaleY(0.85f);
+        art.animate().scaleX(1f).scaleY(1f).setDuration(350).start();
     }
 
     // ================================================================== сообщения
