@@ -40,6 +40,9 @@ public class FilterVpn extends VpnService {
     private ScheduledExecutorService watch;
     private Prefs prefs;
 
+    /** VPN выключен: видео фильтрует NextDNS через «Частный DNS». Служба осталась сторожем. */
+    static final boolean USE_VPN = false;
+
     static void start(Context c) {
         if (Guard.RETIRED) {
             try {
@@ -48,7 +51,7 @@ public class FilterVpn extends VpnService {
             return;
         }
         try {
-            if (VpnService.prepare(c) != null) return; // нет согласия — его даёт экран «Фокуса»
+            if (USE_VPN && VpnService.prepare(c) != null) return; // нет согласия — его даёт экран «Фокуса»
             c.startService(new Intent(c, FilterVpn.class));
         } catch (Exception ignored) {}
     }
@@ -65,7 +68,7 @@ public class FilterVpn extends VpnService {
     static void restart(Context c) {
         if (Guard.RETIRED) return;
         try {
-            if (VpnService.prepare(c) != null) return;
+            if (USE_VPN && VpnService.prepare(c) != null) return;
             c.startService(new Intent(c, FilterVpn.class).setAction("restart"));
         } catch (Exception ignored) {}
     }
@@ -106,6 +109,7 @@ public class FilterVpn extends VpnService {
     }
 
     private synchronized void startTun() {
+        if (!USE_VPN) return;
         try {
             Builder b = new Builder();
             b.setSession(getString(R.string.app_name));

@@ -411,7 +411,7 @@ public class MainActivity extends Activity {
     // ================================================================== настройка шагов
 
     private boolean guardOn() { return GuardService.instance != null; }
-    private boolean filterOn() { return FilterVpn.running; }
+    private boolean filterOn() { return Net.dnsFilterOn(this); }
     private boolean keyOn() { return prefs.secret() != null; }
 
     private ComponentName admin() { return new ComponentName(this, AdminReceiver.class); }
@@ -423,6 +423,24 @@ public class MainActivity extends Activity {
 
     private void startFilter() {
         GuardService.setupBypassUntil = System.currentTimeMillis() + 90_000;
+        if (!FilterVpn.USE_VPN) {
+            if (Guard.canControlSystem(this)) {
+                Net.enforcePrivateDns(this);
+                handler.postDelayed(this::render, 800);
+                return;
+            }
+            try {
+                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("dns", Net.NEXTDNS));
+            } catch (Exception ignored) {}
+            toast("Частный DNS → «Имя хоста» → вставь " + Net.NEXTDNS + " (уже скопировано)");
+            try {
+                startActivity(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
+            } catch (Exception e) {
+                startActivity(new Intent(Settings.ACTION_SETTINGS));
+            }
+            return;
+        }
         Intent i = VpnService.prepare(this);
         if (i != null) {
             try {
@@ -767,7 +785,7 @@ public class MainActivity extends Activity {
             }
         });
         divider(card);
-        toggleRow(card, "Видео внутри Notion", "Детские песни, вставленные в страницы Notion, играют. Ссылки из Notion в YouTube — закрыты.",
+        toggleRow(card, "Видео внутри Notion", "Сейчас фильтр NextDNS закрывает YouTube и в Notion: песни играют во время открытого доступа.",
                 prefs.notionVideo(), () -> {
                     if (!prefs.notionVideo()) {
                         requireCode("Разрешить видео внутри Notion.", () -> {
@@ -783,7 +801,7 @@ public class MainActivity extends Activity {
                 });
 
         LinearLayout st = section(col, "Как работает");
-        statusRow(st, "Фильтр сети", filterOn(), "Видеосайты закрыты во всём телефоне", "Выключен — браузеры закрыты, пока не включишь", this::startFilter);
+        statusRow(st, "Фильтр NextDNS", filterOn(), "Видеосайты закрыты во всём телефоне", "«Частный DNS» не включён — браузеры закрыты", this::startFilter);
         divider(st);
         statusRow(st, "Проверка адресной строки", guardOn(), "Видео закрывается в любом браузере", "Нужна защита в «Специальных возможностях»", this::openGuardSettings);
 
@@ -1326,7 +1344,9 @@ public class MainActivity extends Activity {
                 if (prefs.freeUsedToday()) return;
                 prefs.setFreeDay(Prefs.today());
                 prefs.setUntil("video", Math.max(prefs.until("video"), System.currentTimeMillis() + 15 * 60_000L));
-                toast("Видео открыто до " + Guard.clock(prefs.until("video")));
+                Net.enforcePrivateDns(this);
+                toast(Guard.canControlSystem(this) ? "Видео открыто до " + Guard.clock(prefs.until("video"))
+                        : "Открыто до " + Guard.clock(prefs.until("video")) + ". Выключи «Частный DNS», чтобы видео заработало");
                 render();
             });
         }
@@ -1380,7 +1400,9 @@ public class MainActivity extends Activity {
             requireCode("Открыть " + what2 + " на " + unlockMinutes + " мин.", () -> {
                 prefs.setUntil(scope, System.currentTimeMillis() + unlockMinutes * 60_000L);
                 if ("all".equals(scope) && prefs.grayscale()) Guard.setPhoneGrayscale(this, false);
-                toast("Открыто до " + Guard.clock(prefs.until(scope)));
+                Net.enforcePrivateDns(this);
+                toast(Guard.canControlSystem(this) || scope.startsWith("app:") ? "Открыто до " + Guard.clock(prefs.until(scope))
+                        : "Открыто до " + Guard.clock(prefs.until(scope)) + ". Выключи «Частный DNS», чтобы видео заработало");
                 render();
             });
         });

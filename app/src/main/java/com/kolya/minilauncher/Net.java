@@ -9,23 +9,37 @@ import android.provider.Settings;
 final class Net {
     private Net() {}
 
-    /** «Частный DNS» с адресом сервера обходит фильтр — переключаем обратно в «Автоматически». */
-    static void enforcePrivateDns(Context c) {
-        if (!Guard.canControlSystem(c)) return;
+    /** Фильтр видео — NextDNS (профиль «Фокус»), подключённый как «Частный DNS». VPN не нужен. */
+    static final String NEXTDNS = "b7f741.dns.nextdns.io";
+
+    /** Включён ли «Частный DNS» с фильтром NextDNS. */
+    static boolean dnsFilterOn(Context c) {
         try {
             ContentResolver cr = c.getContentResolver();
-            if ("hostname".equals(Settings.Global.getString(cr, "private_dns_mode"))) {
-                Settings.Global.putString(cr, "private_dns_mode", "opportunistic");
-            }
-        } catch (Exception ignored) {}
-    }
-
-    static boolean privateDnsBypass(Context c) {
-        try {
-            return "hostname".equals(Settings.Global.getString(c.getContentResolver(), "private_dns_mode"));
+            return "hostname".equals(Settings.Global.getString(cr, "private_dns_mode"))
+                    && NEXTDNS.equalsIgnoreCase(Settings.Global.getString(cr, "private_dns_specifier"));
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /**
+     * С разрешением с компьютера «Фокус» сам держит «Частный DNS»: фильтр включён, пока действует блок видео,
+     * и выключен на время открытого доступа или режима банка.
+     */
+    static void enforcePrivateDns(Context c) {
+        if (Guard.RETIRED || !Guard.canControlSystem(c)) return;
+        try {
+            Prefs p = new Prefs(c);
+            boolean want = p.videoBlock() && !Guard.temp(p, "all") && !Guard.temp(p, "video") && !Guard.temp(p, "bank");
+            ContentResolver cr = c.getContentResolver();
+            if (want && !dnsFilterOn(c)) {
+                Settings.Global.putString(cr, "private_dns_specifier", NEXTDNS);
+                Settings.Global.putString(cr, "private_dns_mode", "hostname");
+            } else if (!want && dnsFilterOn(c)) {
+                Settings.Global.putString(cr, "private_dns_mode", "opportunistic");
+            }
+        } catch (Exception ignored) {}
     }
 
     /** Если защиту в «Специальных возможностях» выключили — включает её обратно. */

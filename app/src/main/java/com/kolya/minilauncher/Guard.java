@@ -37,7 +37,7 @@ final class Guard {
     static final Verdict ALLOW = new Verdict(OK, null, null, 0, 0, false);
 
     /** «Фокус» выключен по просьбе Коли: ничего не блокирует и снимает свою защиту, чтобы его можно было удалить. */
-    static final boolean RETIRED = true;
+    static final boolean RETIRED = false;
 
     /** Снять всё, что «Фокус» менял в телефоне: администратор, чёрно-белый экран, «Частный DNS». */
     static void retire(Context c) {
@@ -130,9 +130,9 @@ final class Guard {
                         "Пока действует блок видео, работает только " + Lists.mainBrowserName() + ".\nВ других браузерах фильтр можно обойти.",
                         R.drawable.ill_video_off, 0, false);
             }
-            if (Lists.isBrowser(pkg) && (!FilterVpn.running || Net.privateDnsBypass(c))) {
+            if (Lists.isBrowser(pkg) && !Net.dnsFilterOn(c)) {
                 return new Verdict(BLOCK, "Фильтр видео выключен",
-                        "Пока фильтр сети не работает, браузеры закрыты.\nОткрой «Фокус» и включи фильтр.",
+                        "Пока не включён «Частный DNS», браузеры закрыты.\nНастройки → Подключения → Частный DNS →\n" + Net.NEXTDNS,
                         R.drawable.ill_video_off, 0, false);
             }
         }
