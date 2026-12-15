@@ -571,6 +571,9 @@ public class MainActivity extends Activity {
         // ---- главное: YouTube без кода
         if (prefs.videoBlock()) freeVideoCard(col);
 
+        // ---- ночью: всё открыть на 2 минуты без кода
+        if (Guard.nightNow(prefs)) nightBreakCard(col);
+
         // ---- цвет на 2 минуты без кода
         if (prefs.grayscale() && Guard.canControlSystem(this)) colorCard(col);
 
@@ -593,6 +596,39 @@ public class MainActivity extends Activity {
         tile(r2, R.drawable.ill_unlock, 0xFFE0F2FE, "Открыть по коду", active.isEmpty() ? "Код жены" : "Открыто", 0xFF0369A1, () -> open(unlockPage));
         tile(r2, R.drawable.ill_key, 0xFFF1F5F9, "Ещё", "Банк, сообщения, ключ", Ui.SUB, () -> open(morePage));
         col.addView(r2, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** Ночью можно на 2 минуты открыть все приложения без кода (срочно ответить), потом ночь включится сама. */
+    private void nightBreakCard(LinearLayout col) {
+        long until = prefs.until("night");
+        boolean on = until > System.currentTimeMillis();
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFF1E3A8A, 0xFF7C3AED});
+        g.setCornerRadius(dp(22));
+        row.setBackground(g);
+        row.addView(Ui.text(this, "🌙", 30, 0xFFFFFFFF, false));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, on ? "Всё открыто" : "Открыть всё на 2 минуты", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "до " + Guard.clock(until) + ", потом снова ночь"
+                : "Срочно ответить. Без кода, потом снова ночь", 13, 0xE6FFFFFF, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        if (!on) {
+            TextView b = Ui.text(this, "Открыть", 15, 0xFF7C3AED, true);
+            b.setPadding(dp(16), dp(10), dp(16), dp(10));
+            float r = dp(18);
+            b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+            b.setOnClickListener(v -> {
+                prefs.setUntil("night", System.currentTimeMillis() + 2 * 60_000L);
+                toast("Всё открыто до " + Guard.clock(prefs.until("night")));
+                render();
+            });
+            row.addView(b);
+        }
+        col.addView(row, Ui.lp(this, MATCH, WRAP, 12));
     }
 
     /** Чёрно-белый экран можно снять на 2 минуты без кода, потом он включится сам. */
@@ -889,7 +925,7 @@ public class MainActivity extends Activity {
             first = false;
             String scope = e.getKey();
             String name = "all".equals(scope) ? "Всё" : "video".equals(scope) ? "Видео" : "bank".equals(scope) ? "Режим банка"
-                    : "gray".equals(scope) ? "Цветной экран"
+                    : "gray".equals(scope) ? "Цветной экран" : "night".equals(scope) ? "Ночной режим выключен"
                     : scope.startsWith("app:") ? AppRepository.label(this, scope.substring(4)) : scope;
             LinearLayout row = Ui.row(this);
             LinearLayout txt = Ui.col(this);

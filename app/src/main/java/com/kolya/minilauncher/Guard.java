@@ -110,7 +110,7 @@ final class Guard {
         if (pkg == null || pkg.equals(c.getPackageName()) || Lists.isAlwaysAllowed(pkg)) return ALLOW;
         if (temp(p, "all")) return ALLOW;
 
-        if (p.nightMode() && inRange(now, p.nightStart(), p.nightEnd()) && nightBlocked(p, pkg)) {
+        if (p.nightMode() && inRange(now, p.nightStart(), p.nightEnd()) && !temp(p, "night") && nightBlocked(p, pkg)) {
             return nightVerdict(p);
         }
 
@@ -176,7 +176,7 @@ final class Guard {
 
     /** Ночью сайты соцсетей и магазинов закрыты (фильтр сети и адресная строка). */
     static boolean nightSitesBlocked(Prefs p) {
-        return nightNow(p) && !temp(p, "all");
+        return nightNow(p) && !temp(p, "all") && !temp(p, "night");
     }
 
     static Verdict nightVerdict(Prefs p) {
