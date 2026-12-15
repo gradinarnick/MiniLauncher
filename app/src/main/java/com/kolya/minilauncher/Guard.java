@@ -218,7 +218,7 @@ final class Guard {
 
     static void enforceGrayscale(Context c, Prefs p) {
         if (RETIRED) return;
-        if (!p.grayscale() || temp(p, "all") || !canControlSystem(c) || isPhoneGrayscale(c)) return;
+        if (!p.grayscale() || temp(p, "all") || temp(p, "gray") || !canControlSystem(c) || isPhoneGrayscale(c)) return;
         setPhoneGrayscale(c, true);
     }
 
