@@ -628,6 +628,18 @@ public class MainActivity extends Activity {
             });
             row.addView(b);
         }
+        else {
+            TextView c = Ui.text(this, "Закрыть", 15, 0xFF059669, true);
+            c.setPadding(dp(16), dp(10), dp(16), dp(10));
+            float rc = dp(18);
+            c.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            c.setOnClickListener(v -> {
+                prefs.setUntil("night", 0);
+                toast("Ночной режим снова включён");
+                render();
+            });
+            row.addView(c);
+        }
         col.addView(row, Ui.lp(this, MATCH, WRAP, 12));
     }
 
@@ -661,6 +673,19 @@ public class MainActivity extends Activity {
                 render();
             });
             row.addView(b);
+        }
+        else {
+            TextView c = Ui.text(this, "Закрыть", 15, 0xFF059669, true);
+            c.setPadding(dp(16), dp(10), dp(16), dp(10));
+            float rc = dp(18);
+            c.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            c.setOnClickListener(v -> {
+                prefs.setUntil("gray", 0);
+                Guard.enforceGrayscale(this, prefs);
+                toast("Снова чёрно-белый");
+                render();
+            });
+            row.addView(c);
         }
         col.addView(row, Ui.lp(this, MATCH, WRAP, 12));
     }
@@ -761,6 +786,21 @@ public class MainActivity extends Activity {
                 Net.enforcePrivateDns(this);
                 toast(Guard.canControlSystem(this) ? "YouTube открыт до " + Guard.clock(prefs.until("video"))
                         : "Открыто до " + Guard.clock(prefs.until("video")) + ". Выключи «Частный DNS», чтобы видео заработало");
+                render();
+            });
+        }
+
+        if (open) {
+            TextView close = Ui.text(this, "Закрыть обратно", 17, 0xFF059669, true);
+            close.setGravity(Gravity.CENTER);
+            close.setPadding(dp(20), dp(14), dp(20), dp(14));
+            float rc = dp(22);
+            close.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            card.addView(close, Ui.lp(this, MATCH, WRAP, 14));
+            close.setOnClickListener(v -> {
+                prefs.setUntil("video", 0);
+                Net.enforcePrivateDns(this);
+                toast("Видео снова закрыто");
                 render();
             });
         }

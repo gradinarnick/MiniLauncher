@@ -1,6 +1,8 @@
 package com.kolya.minilauncher;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.ActivityManager;
+import android.widget.Toast;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
@@ -111,9 +113,34 @@ public class GuardService extends AccessibilityService {
         }
         Guard.enforceGrayscale(this, prefs);
         Net.enforcePrivateDns(this);
+        boolean vb = Guard.videoFilterActive(prefs);
+        if (vbKnown && vb && !lastVideoBlock) videoRelocked();
+        lastVideoBlock = vb;
+        vbKnown = true;
         if (!FilterVpn.running) FilterVpn.start(this);
         // Наступила ночь, кончился лимит или временный доступ — закрываем открытое приложение.
         if (foreground != null) evaluate(foreground);
+    }
+
+    private boolean lastVideoBlock = true, vbKnown;
+
+    /**
+     * Время видео кончилось (или нажали «Закрыть»). Открытая вкладка YouTube сама не закрывается:
+     * Chrome держит соединение. Уходим на главный экран и закрываем браузер и YouTube в фоне —
+     * при следующем открытии вкладка загрузится заново уже через фильтр.
+     */
+    private void videoRelocked() {
+        if (foreground != null && (Lists.isBrowser(foreground) || Lists.isVideoApp(foreground))) {
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            Toast.makeText(this, "Время вышло — видео снова закрыто", Toast.LENGTH_LONG).show();
+        }
+        handler.postDelayed(() -> {
+            ActivityManager am = getSystemService(ActivityManager.class);
+            if (am == null) return;
+            for (String pkg : new String[]{Lists.mainBrowser, "com.android.chrome", "com.google.android.youtube"}) {
+                if (pkg != null) try { am.killBackgroundProcesses(pkg); } catch (Exception ignored) { }
+            }
+        }, 1500);
     }
 
     /** Считает время, проведённое в открытом приложении (только при включённом экране). */
