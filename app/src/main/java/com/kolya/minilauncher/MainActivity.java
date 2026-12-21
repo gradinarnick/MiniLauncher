@@ -530,29 +530,7 @@ public class MainActivity extends Activity {
         // ---- состояние: большая карточка только пока защита не настроена
         int done = stepsDone();
         boolean ok = done == 4;
-        if (!ok) {
-            LinearLayout hero = Ui.row(this);
-            hero.setPadding(dp(22), dp(22), dp(16), dp(22));
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFF43F5E, 0xFFF59E0B});
-            g.setCornerRadius(dp(28));
-            hero.setBackground(g);
-            hero.setElevation(dp(3));
-            LinearLayout htxt = Ui.col(this);
-            htxt.addView(Ui.text(this, "Настрой защиту", 24, 0xFFFFFFFF, true));
-            htxt.addView(Ui.text(this, "Готово " + done + " из 4 шагов", 15, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 6));
-            hero.addView(htxt, new LinearLayout.LayoutParams(0, WRAP, 1));
-            hero.addView(Ui.image(this, R.drawable.ill_setup, 92));
-            col.addView(hero);
-
-            LinearLayout card = section(col, "Шаги настройки");
-            step(card, 1, "Ключ Google Authenticator", "Коды для отключения будут только у жены", keyOn(), () -> open(keyPage));
-            divider(card);
-            step(card, 2, "Защита приложений", "Специальные возможности → «Фокус — защита»", guardOn(), this::openGuardSettings);
-            divider(card);
-            step(card, 3, "Фильтр видео", "Закрывает видеосайты в любом браузере", filterOn(), this::startFilter);
-            divider(card);
-            step(card, 4, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
-        } else {
+        if (ok) {
             LinearLayout st = Ui.row(this);
             st.setGravity(Gravity.CENTER_VERTICAL);
             st.setPadding(dp(16), dp(14), dp(16), dp(14));
@@ -570,6 +548,9 @@ public class MainActivity extends Activity {
 
         // ---- главное: YouTube без кода
         if (prefs.videoBlock()) freeVideoCard(col);
+
+        // ---- Telegram на 2/5/10/15 минут без кода
+        tgCard(col);
 
         // ---- ночью: всё открыть на 2 минуты без кода
         if (Guard.nightNow(prefs)) nightBreakCard(col);
@@ -599,6 +580,30 @@ public class MainActivity extends Activity {
         tile(r2, R.drawable.ill_unlock, 0xFFE0F2FE, "Открыть по коду", active.isEmpty() ? "Код жены" : "Открыто", 0xFF0369A1, () -> open(unlockPage));
         tile(r2, R.drawable.ill_key, 0xFFF1F5F9, "Ещё", "Банк, сообщения, ключ", Ui.SUB, () -> open(morePage));
         col.addView(r2, Ui.lp(this, MATCH, WRAP, 12));
+        // ---- шаги настройки — внизу, чтобы главные кнопки были сверху
+        if (!ok) {
+            LinearLayout hero = Ui.row(this);
+            hero.setPadding(dp(22), dp(22), dp(16), dp(22));
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFF43F5E, 0xFFF59E0B});
+            g.setCornerRadius(dp(28));
+            hero.setBackground(g);
+            hero.setElevation(dp(3));
+            LinearLayout htxt = Ui.col(this);
+            htxt.addView(Ui.text(this, "Настрой защиту", 24, 0xFFFFFFFF, true));
+            htxt.addView(Ui.text(this, "Готово " + done + " из 4 шагов", 15, 0xE6FFFFFF, false), Ui.lp(this, WRAP, WRAP, 6));
+            hero.addView(htxt, new LinearLayout.LayoutParams(0, WRAP, 1));
+            hero.addView(Ui.image(this, R.drawable.ill_setup, 92));
+            col.addView(hero);
+
+            LinearLayout card = section(col, "Шаги настройки");
+            step(card, 1, "Ключ Google Authenticator", "Коды для отключения будут только у жены", keyOn(), () -> open(keyPage));
+            divider(card);
+            step(card, 2, "Защита приложений", "Специальные возможности → «Фокус — защита»", guardOn(), this::openGuardSettings);
+            divider(card);
+            step(card, 3, "Фильтр видео", "Закрывает видеосайты в любом браузере", filterOn(), this::startFilter);
+            divider(card);
+            step(card, 4, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
+        }
     }
 
     /** Ночью можно на 2 минуты открыть все приложения без кода (срочно ответить), потом ночь включится сама. */
@@ -694,6 +699,71 @@ public class MainActivity extends Activity {
                     prefs.setUntil("gray", System.currentTimeMillis() + min * 60_000L);
                     Guard.setPhoneGrayscale(this, false);
                     toast("Цвет до " + Guard.clock(prefs.until("gray")));
+                    render();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1);
+                if (m != 2) lp.leftMargin = dp(6);
+                chips.addView(b, lp);
+            }
+            card.addView(chips);
+        }
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** Telegram закрыт; открыть без кода на 2, 5, 10 или 15 минут, потом закроется сам. */
+    private void tgCard(LinearLayout col) {
+        long until = prefs.until("tg");
+        boolean on = until > System.currentTimeMillis();
+        LinearLayout card = Ui.col(this);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFF0EA5E9, 0xFF2563EB});
+        g.setCornerRadius(dp(22));
+        card.setBackground(g);
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.text(this, "✈️", 28, 0xFFFFFFFF, false));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, on ? "Telegram открыт" : "Telegram", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "до " + Guard.clock(until) + ", потом закроется сам"
+                : "На сколько минут? Без кода", 13, 0xE6FFFFFF, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        if (on) {
+            TextView c = Ui.text(this, "Закрыть", 15, 0xFF059669, true);
+            c.setPadding(dp(16), dp(10), dp(16), dp(10));
+            float rc = dp(18);
+            c.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            c.setOnClickListener(v -> {
+                prefs.setUntil("tg", 0);
+                toast("Telegram снова закрыт");
+                render();
+            });
+            row.addView(c);
+        }
+        card.addView(row);
+        if (!on) {
+            LinearLayout chips = Ui.row(this);
+            chips.setPadding(0, dp(12), 0, 0);
+            for (int m : new int[]{2, 5, 10, 15}) {
+                final int min = m;
+                TextView b = Ui.text(this, m + " мин", 14, 0xFF2563EB, true);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, dp(9), 0, dp(9));
+                float r = dp(14);
+                b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+                b.setOnClickListener(v -> {
+                    prefs.setUntil("tg", System.currentTimeMillis() + min * 60_000L);
+                    toast("Telegram открыт до " + Guard.clock(prefs.until("tg")));
+                    Intent li = null;
+                    for (String p : new String[]{"org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram"}) {
+                        li = getPackageManager().getLaunchIntentForPackage(p);
+                        if (li != null) break;
+                    }
+                    if (li != null) {
+                        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try { startActivity(li); } catch (Exception ignored) { }
+                    }
                     render();
                 });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1);
@@ -1034,7 +1104,7 @@ public class MainActivity extends Activity {
             first = false;
             String scope = e.getKey();
             String name = "all".equals(scope) ? "Всё" : "video".equals(scope) ? "Видео" : "bank".equals(scope) ? "Режим банка"
-                    : "gray".equals(scope) ? "Цветной экран" : "night".equals(scope) ? "Ночной режим выключен"
+                    : "gray".equals(scope) ? "Цветной экран" : "tg".equals(scope) ? "Telegram" : "night".equals(scope) ? "Ночной режим выключен"
                     : scope.startsWith("app:") ? AppRepository.label(this, scope.substring(4)) : scope;
             LinearLayout row = Ui.row(this);
             LinearLayout txt = Ui.col(this);

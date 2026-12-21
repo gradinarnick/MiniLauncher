@@ -325,6 +325,12 @@ final class Lists {
                 || "com.samsung.android.incallui".equals(pkg) || "com.android.emergency".equals(pkg);
     }
 
+    /** Telegram и его клиенты: закрыт, открывается кнопками на главном экране на 2/5/10/15 минут. */
+    static boolean isTelegram(String pkg) {
+        return pkg != null && (pkg.startsWith("org.telegram.") || pkg.equals("org.thunderdog.challegram")
+                || pkg.equals("nekox.messenger") || pkg.startsWith("tw.nekomimi.") || pkg.startsWith("com.exteragram."));
+    }
+
     static boolean isVideoApp(String pkg) {
         if (VIDEO_APPS.contains(pkg)) return true;
         String p = pkg.toLowerCase(Locale.ROOT);
