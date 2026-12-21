@@ -577,6 +577,9 @@ public class MainActivity extends Activity {
         // ---- цвет на 2 минуты без кода
         if (prefs.grayscale() && Guard.canControlSystem(this)) colorCard(col);
 
+        // ---- банк: одна кнопка, «Фокус» выключается на 10 минут
+        bankHomeCard(col);
+
         // ---- временный доступ сейчас
         Map<String, Long> active = prefs.activeUnlocks();
         if (!active.isEmpty()) {
@@ -869,6 +872,52 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Банк на главном экране: «Открыть» выключает «Фокус» на 10 минут, «Включить защиту» — сразу обратно. */
+    private void bankHomeCard(LinearLayout col) {
+        boolean on = Guard.temp(prefs, "bank");
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                on ? new int[]{0xFFF59E0B, 0xFFEF4444} : new int[]{0xFF0F766E, 0xFF0369A1});
+        g.setCornerRadius(dp(22));
+        row.setBackground(g);
+        row.addView(Ui.text(this, "🏦", 30, 0xFFFFFFFF, false));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        String name = prefs.bankApp() != null ? AppRepository.label(this, prefs.bankApp()) : "Банк";
+        txt.addView(Ui.text(this, on ? "Защита выключена" : name, 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "до " + Guard.clock(prefs.until("bank")) + ", потом включится сама"
+                : "Открыть банк: «Фокус» выключится на 10 минут", 13, 0xE6FFFFFF, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        TextView b = Ui.text(this, on ? "Включить защиту" : "Открыть", 15, on ? 0xFFB45309 : 0xFF0369A1, true);
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
+        float r = dp(18);
+        b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+        b.setOnClickListener(v -> {
+            if (Guard.temp(prefs, "bank")) {
+                prefs.setUntil("bank", 0);
+                Net.ensureAccessibility(this);
+                Net.enforcePrivateDns(this);
+                toast("Защита снова включена");
+                render();
+            } else {
+                openBank();
+            }
+        });
+        row.addView(b);
+        col.addView(row, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** Ищет приложение банка среди установленных (maib — Moldova Agroindbank). */
+    private String findBankApp() {
+        for (AppEntry a : AppRepository.load(this)) {
+            String s = (a.label + " " + a.pkg).toLowerCase(java.util.Locale.ROOT);
+            if (s.contains("maib") || s.contains("agroind")) return a.pkg;
+        }
+        return null;
+    }
+
     private void pickBank() {
         appPicker("Какое приложение — банк?", a -> {
             prefs.setBankApp(a.pkg);
@@ -880,16 +929,24 @@ public class MainActivity extends Activity {
     private void openBank() {
         String pkg = prefs.bankApp();
         if (pkg == null) {
+            pkg = findBankApp();
+            if (pkg != null) {
+                prefs.setBankApp(pkg);
+                FilterVpn.restart(this);
+            }
+        }
+        if (pkg == null) {
             pickBank();
             return;
         }
+        final String bankPkg = pkg;
         boolean auto = Guard.canControlSystem(this);
         Runnable go = () -> {
             prefs.setUntil("bank", System.currentTimeMillis() + 10 * 60_000L);
             GuardService.pauseForBank();
             FilterVpn.bankPause(this);
             toast(auto ? "Защита выключена на 10 минут" : "Защита выключена. После банка включи её на главном экране «Фокуса»");
-            Intent li = getPackageManager().getLaunchIntentForPackage(pkg);
+            Intent li = getPackageManager().getLaunchIntentForPackage(bankPkg);
             if (li != null) {
                 li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 handler.postDelayed(() -> {
