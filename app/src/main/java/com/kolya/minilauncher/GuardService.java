@@ -258,6 +258,9 @@ public class GuardService extends AccessibilityService {
         String all = collectText(root);
         if (!APP_WORD.matcher(all).find()) return;
         boolean danger = Lists.isInstaller(pkg);
+        // Обновление «Фокуса» (Obtainium) разрешено: опасно только удаление.
+        if (danger && (all.contains("обнов") || all.contains("update") || all.contains("actualiz"))
+                && !all.contains("удал") && !all.contains("uninstall") && !all.contains("dezinstal")) return;
         if (!danger) for (String w : Lists.DANGER_WORDS) if (all.contains(w)) { danger = true; break; }
         if (!danger) return;
         performGlobalAction(GLOBAL_ACTION_BACK);
