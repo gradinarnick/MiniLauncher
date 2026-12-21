@@ -650,34 +650,22 @@ public class MainActivity extends Activity {
     private void colorCard(LinearLayout col) {
         long until = prefs.until("gray");
         boolean on = until > System.currentTimeMillis();
-        LinearLayout row = Ui.row(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(14), dp(14), dp(14));
+        LinearLayout card = Ui.col(this);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFF6366F1, 0xFFEC4899});
         g.setCornerRadius(dp(22));
-        row.setBackground(g);
+        card.setBackground(g);
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
         row.addView(Ui.text(this, "🎨", 30, 0xFFFFFFFF, false));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
-        txt.addView(Ui.text(this, on ? "Экран цветной" : "Цвет на 2 минуты", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "Экран цветной" : "Цвет без кода", 17, 0xFFFFFFFF, true));
         txt.addView(Ui.text(this, on ? "до " + Guard.clock(until) + ", потом снова чёрно-белый"
-                : "Без кода, потом снова чёрно-белый", 13, 0xE6FFFFFF, false));
+                : "На сколько минут? Потом снова чёрно-белый", 13, 0xE6FFFFFF, false));
         row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
-        if (!on) {
-            TextView b = Ui.text(this, "Включить", 15, 0xFF6366F1, true);
-            b.setPadding(dp(16), dp(10), dp(16), dp(10));
-            float r = dp(18);
-            b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
-            b.setOnClickListener(v -> {
-                prefs.setUntil("gray", System.currentTimeMillis() + 2 * 60_000L);
-                Guard.setPhoneGrayscale(this, false);
-                toast("Цвет до " + Guard.clock(prefs.until("gray")));
-                render();
-            });
-            row.addView(b);
-        }
-        else {
+        if (on) {
             TextView c = Ui.text(this, "Закрыть", 15, 0xFF059669, true);
             c.setPadding(dp(16), dp(10), dp(16), dp(10));
             float rc = dp(18);
@@ -690,7 +678,31 @@ public class MainActivity extends Activity {
             });
             row.addView(c);
         }
-        col.addView(row, Ui.lp(this, MATCH, WRAP, 12));
+        card.addView(row);
+        if (!on) {
+            // Маленькие кнопки подряд: 2, 5, 10, 15, 20 минут.
+            LinearLayout chips = Ui.row(this);
+            chips.setPadding(0, dp(12), 0, 0);
+            for (int m : new int[]{2, 5, 10, 15, 20}) {
+                final int min = m;
+                TextView b = Ui.text(this, m + " мин", 14, 0xFF6366F1, true);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, dp(9), 0, dp(9));
+                float r = dp(14);
+                b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+                b.setOnClickListener(v -> {
+                    prefs.setUntil("gray", System.currentTimeMillis() + min * 60_000L);
+                    Guard.setPhoneGrayscale(this, false);
+                    toast("Цвет до " + Guard.clock(prefs.until("gray")));
+                    render();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1);
+                if (m != 2) lp.leftMargin = dp(6);
+                chips.addView(b, lp);
+            }
+            card.addView(chips);
+        }
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
     }
 
     /** Всё редкое — на одной странице «Ещё». */
@@ -1051,14 +1063,18 @@ public class MainActivity extends Activity {
                 "YouTube, TikTok, VK Видео, Rutube, Netflix, Кинопоиск, Twitch и другие — в любом браузере и приложении.");
 
         LinearLayout card = section(col, null);
-        toggleRow(card, "Блокировать всё видео", "Включить — сразу. Выключить — по коду.", prefs.videoBlock(), () -> {
-            if (prefs.videoBlock()) {
-                requireCode("Выключить блок видео.", () -> {
-                    prefs.setVideoBlock(false);
+        // Насовсем не выключается: по коду видео открывается на 30 минут, потом блок вернётся сам.
+        if (!prefs.videoBlock()) prefs.setVideoBlock(true);
+        toggleRow(card, "Блокировать всё видео", "Выключить можно только на 30 минут по коду, потом включится само.", vf, () -> {
+            if (Guard.videoFilterActive(prefs)) {
+                requireCode("Открыть видео на 30 минут.", () -> {
+                    prefs.setUntil("video", System.currentTimeMillis() + 30 * 60_000L);
+                    Net.enforcePrivateDns(this);
                     render();
                 });
             } else {
-                prefs.setVideoBlock(true);
+                prefs.setUntil("video", 0);
+                Net.enforcePrivateDns(this);
                 render();
             }
         });

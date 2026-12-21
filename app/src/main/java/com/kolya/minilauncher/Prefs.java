@@ -26,7 +26,8 @@ final class Prefs {
 
     // ------------------------------------------------------------ переключатели
 
-    boolean videoBlock() { return sp.getBoolean("video_block", true); }
+    /** Блок видео насовсем не выключается: открыть можно только на время. */
+    boolean videoBlock() { return true; }
     void setVideoBlock(boolean v) { sp.edit().putBoolean("video_block", v).commit(); }
 
     /** Видео, встроенное в страницы Notion (детские песни). */
