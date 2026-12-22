@@ -5,4 +5,5 @@
     <string name="guard_desc">Закрывает видео и отвлекающие приложения по твоим правилам. Видит только названия открытых приложений и адрес в браузере, ничего не отправляет.</string>
     <string name="inbox_name">Сообщения</string>
     <string name="inbox_service">Фокус — сообщения</string>
+    <string name="widget_desc">YouTube, Telegram и цвет на время — прямо с рабочего стола</string>
 </resources>
