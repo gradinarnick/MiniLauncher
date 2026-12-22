@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:orientation="horizontal" android:gravity="center_vertical" android:padding="8dp">
+    <TextView android:id="@+id/w_yt" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1.3"
+        android:background="@drawable/widget_btn_yt" android:gravity="center" android:text="▶ 10 мин" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/w_yt_close" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1.3"
+        android:background="@drawable/widget_btn_close" android:gravity="center" android:text="▶ Закрыть" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:visibility="gone" />
+    <TextView android:id="@+id/w_tg5" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginStart="6dp"
+        android:background="@drawable/widget_btn" android:gravity="center" android:text="✈️ 5 мин" android:textColor="#FF2563EB" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/w_tg_close" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginStart="6dp"
+        android:background="@drawable/widget_btn_close" android:gravity="center" android:text="✈️ Закрыть" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:visibility="gone" />
+    <TextView android:id="@+id/w_gray5" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginStart="6dp"
+        android:background="@drawable/widget_btn" android:gravity="center" android:text="🎨 5 мин" android:textColor="#FF6366F1" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" />
+    <TextView android:id="@+id/w_gray_close" android:layout_width="0dp" android:layout_height="38dp" android:layout_weight="1" android:layout_marginStart="6dp"
+        android:background="@drawable/widget_btn_close" android:gravity="center" android:text="🎨 Закрыть" android:textColor="#FFFFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:visibility="gone" />
+</LinearLayout>
