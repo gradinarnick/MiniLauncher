@@ -116,6 +116,7 @@ public class GuardService extends AccessibilityService {
         boolean vb = Guard.videoFilterActive(prefs);
         if (vbKnown && vb && !lastVideoBlock) videoRelocked();
         lastVideoBlock = vb;
+        if (now - lastWidget > 30_000) { lastWidget = now; FocusWidget.updateAll(this); }
         vbKnown = true;
         if (!FilterVpn.running) FilterVpn.start(this);
         // Наступила ночь, кончился лимит или временный доступ — закрываем открытое приложение.
@@ -123,6 +124,7 @@ public class GuardService extends AccessibilityService {
     }
 
     private boolean lastVideoBlock = true, vbKnown;
+    private long lastWidget;
 
     /**
      * Время видео кончилось (или нажали «Закрыть»). Открытая вкладка YouTube сама не закрывается:
