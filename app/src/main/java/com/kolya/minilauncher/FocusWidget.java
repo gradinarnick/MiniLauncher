@@ -140,22 +140,23 @@ public class FocusWidget extends AppWidgetProvider {
         long ytUntil = p.until("video");
         boolean yt = ytUntil > now;
         int left = p.freeLeft();
-        String close = size == WIDE ? "" : " · закрыть";
-        tile(c, v, "yt", yt, "YouTube", yt ? "до " + Guard.clock(ytUntil) + close : left > 0 ? Prefs.FREE_MINUTES + " мин · ещё " + left : "на сегодня всё",
+        // Открытая плитка: крестик + «до 14:20». В узком ряду подписи нет — время встаёт вместо названия.
+        boolean w = size == WIDE;
+        tile(c, v, "yt", yt, yt && w ? "до " + Guard.clock(ytUntil) : "YouTube", yt ? "до " + Guard.clock(ytUntil) : left > 0 ? Prefs.FREE_MINUTES + " мин · ещё " + left : "на сегодня всё",
                 R.drawable.wg_tile_yt, R.drawable.wg_dot_yt, R.drawable.wg_ic_play, yt ? "yt_close" : "yt");
         if (size == SMALL) return v;
 
         long tgUntil = p.until("tg"), grUntil = p.until("gray");
         boolean tg = tgUntil > now, gr = grUntil > now;
-        tile(c, v, "tg", tg, "Telegram", tg ? "до " + Guard.clock(tgUntil) + close : "5 мин",
+        tile(c, v, "tg", tg, tg && w ? "до " + Guard.clock(tgUntil) : "Telegram", tg ? "до " + Guard.clock(tgUntil) : "5 мин",
                 R.drawable.wg_tile_tg, R.drawable.wg_dot_tg, R.drawable.wg_ic_send, tg ? "tg_close" : "tg5");
-        tile(c, v, "gr", gr, "Цвет", gr ? "до " + Guard.clock(grUntil) + close : "5 мин",
+        tile(c, v, "gr", gr, gr && w ? "до " + Guard.clock(grUntil) : "Цвет", gr ? "до " + Guard.clock(grUntil) : "5 мин",
                 R.drawable.wg_tile_gr, R.drawable.wg_dot_gr, R.drawable.wg_ic_palette, gr ? "gray_close" : "gray5");
         // Банк: «Фокус» выключается на 10 минут и открывает приложение банка (как кнопка на главном экране).
         long bkUntil = p.until("bank");
         boolean bk = bkUntil > now;
         String bankName = p.bankApp() != null ? AppRepository.label(c, p.bankApp()) : "Банк";
-        tile(c, v, "bk", bk, bankName, bk ? "до " + Guard.clock(bkUntil) + (size == WIDE ? "" : " · включить") : "10 мин",
+        tile(c, v, "bk", bk, bk && w ? "до " + Guard.clock(bkUntil) : bankName, bk ? "до " + Guard.clock(bkUntil) : "10 мин",
                 R.drawable.wg_tile_bk, R.drawable.wg_dot_bk, R.drawable.wg_ic_bank, bk ? "bank_close" : null);
         if (!bk) {
             Intent bi = new Intent(c, MainActivity.class).putExtra("page", "bank")
@@ -187,9 +188,19 @@ public class FocusWidget extends AppWidgetProvider {
         v.setInt(t, "setBackgroundResource", open ? R.drawable.wg_tile_open : tint);
         v.setInt(ic, "setBackgroundResource", open ? R.drawable.wg_dot_open : dot);
         v.setImageViewResource(ic, open ? R.drawable.wg_ic_close : icon);
-        v.setTextViewText(idOf(c, "t_" + key + "_title"), title);
-        v.setTextViewText(idOf(c, "t_" + key + "_sub"), sub);
+        int ti = idOf(c, "t_" + key + "_title"), su = idOf(c, "t_" + key + "_sub");
+        v.setTextViewText(ti, title);
+        v.setTextViewText(su, sub);
+        textColor(c, v, ti, open ? R.color.wg_on_open : R.color.wg_text);
+        textColor(c, v, su, open ? R.color.wg_on_open_sub : R.color.wg_muted);
         if (action != null) click(c, v, t, action);
+    }
+
+    /** Цвет текста из ресурса: на Android 12+ его подставляет сам рабочий стол (светлая/тёмная тема). */
+    private static void textColor(Context c, RemoteViews v, int id, int colorRes) {
+        if (id == 0) return;
+        if (android.os.Build.VERSION.SDK_INT >= 31) v.setColorStateList(id, "setTextColor", colorRes);
+        else v.setTextColor(id, c.getColor(colorRes));
     }
 
     private static int idOf(Context c, String name) {
