@@ -13,4 +13,6 @@
     <color name="wg_open_tint">#FFDDF6E6</color>
     <color name="wg_open">#FF16A34A</color>
     <color name="wg_night">#FF5B5BD6</color>
+    <color name="wg_bk_tint">#FFDDF5F1</color>
+    <color name="wg_bk">#FF0D9488</color>
 </resources>
