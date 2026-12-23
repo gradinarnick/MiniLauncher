@@ -127,6 +127,24 @@ final class Ui {
         return iv;
     }
 
+    /** Значок пункта меню: линейная иконка в полупрозрачном кружке того же цвета. */
+    static ImageView glyph(Context c, int res, int color, int sizeDp) {
+        ImageView iv = new ImageView(c);
+        iv.setImageResource(res);
+        iv.setImageTintList(android.content.res.ColorStateList.valueOf(color));
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        boolean white = (color & 0xFFFFFF) == 0xFFFFFF;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor((color & 0xFFFFFF) | (white ? 0x2E000000 : 0x1F000000));
+        bg.setStroke(Math.max(1, dp(c, 1)), (color & 0xFFFFFF) | (white ? 0x40000000 : 0x29000000));
+        iv.setBackground(bg);
+        int pad = Math.round(dp(c, sizeDp) * 0.25f);
+        iv.setPadding(pad, pad, pad, pad);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
+        return iv;
+    }
+
     static TextView chip(Context c, String s, int fg, int bg) {
         TextView t = text(c, s, 13, fg, true);
         int h = dp(c, 5), w = dp(c, 10);

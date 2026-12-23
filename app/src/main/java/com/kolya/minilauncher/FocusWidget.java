@@ -103,54 +103,73 @@ public class FocusWidget extends AppWidgetProvider {
         for (int id : ids) draw(c, m, id);
     }
 
+    private static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+
     private static void draw(Context c, AppWidgetManager m, int id) {
-        Bundle o = m.getAppWidgetOptions(id);
-        int h = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0);
-        boolean compact = h > 0 && h < 110;
-        Prefs p = new Prefs(c);
-        long now = System.currentTimeMillis();
-        boolean yt = p.until("video") > now;
-        boolean tg = p.until("tg") > now;
-        boolean gray = p.until("gray") > now;
-        boolean night = Guard.nightNow(p);
-        boolean nightOpen = p.until("night") > now;
-
-        RemoteViews v = new RemoteViews(c.getPackageName(), compact ? R.layout.widget_compact : R.layout.widget_full);
-        show(v, R.id.w_yt, !yt);
-        show(v, R.id.w_yt_close, yt);
-        click(c, v, R.id.w_yt, "yt");
-        click(c, v, R.id.w_yt_close, "yt_close");
-        click(c, v, R.id.w_tg_close, "tg_close");
-        click(c, v, R.id.w_gray_close, "gray_close");
-
-        if (compact) {
-            show(v, R.id.w_tg5, !tg);
-            show(v, R.id.w_tg_close, tg);
-            show(v, R.id.w_gray5, !gray);
-            show(v, R.id.w_gray_close, gray);
-            click(c, v, R.id.w_tg5, "tg5");
-            click(c, v, R.id.w_gray5, "gray5");
+        RemoteViews v;
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            // Android сам выбирает разметку по размеру, который тянет пользователь.
+            java.util.Map<android.util.SizeF, RemoteViews> map = new java.util.HashMap<>();
+            map.put(new android.util.SizeF(110f, 50f), build(c, SMALL));
+            map.put(new android.util.SizeF(240f, 50f), build(c, MEDIUM));
+            map.put(new android.util.SizeF(240f, 190f), build(c, LARGE));
+            v = new RemoteViews(map);
         } else {
-            if (!yt) v.setTextViewText(R.id.w_yt, "▶ YouTube " + Prefs.FREE_MINUTES + " мин · осталось " + p.freeLeft());
-            else v.setTextViewText(R.id.w_yt_close, "Закрыть YouTube (до " + Guard.clock(p.until("video")) + ")");
-            show(v, R.id.w_tg_chips, !tg);
-            show(v, R.id.w_tg_close, tg);
-            if (tg) v.setTextViewText(R.id.w_tg_close, "Telegram до " + Guard.clock(p.until("tg")) + " · Закрыть");
-            show(v, R.id.w_gray_chips, !gray);
-            show(v, R.id.w_gray_close, gray);
-            if (gray) v.setTextViewText(R.id.w_gray_close, "Цвет до " + Guard.clock(p.until("gray")) + " · Закрыть");
-            for (int min : TG) click(c, v, idOf(c, "w_tg" + min), "tg" + min);
-            for (int min : GRAY) click(c, v, idOf(c, "w_gray" + min), "gray" + min);
-            show(v, R.id.w_night, night && !nightOpen);
-            show(v, R.id.w_night_close, night && nightOpen);
-            click(c, v, R.id.w_night, "night");
-            click(c, v, R.id.w_night_close, "night_close");
-            StringBuilder s = new StringBuilder();
-            if (night) s.append(nightOpen ? "ночь выкл." : "ночь");
-            if (!p.grayscale()) { if (s.length() > 0) s.append(" · "); s.append("цвет всегда"); }
-            v.setTextViewText(R.id.w_status, s.length() == 0 ? "защита включена" : s.toString());
+            Bundle o = m.getAppWidgetOptions(id);
+            int w = o == null ? 250 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+            int h = o == null ? 110 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
+            v = build(c, w < 240 ? SMALL : h >= 190 ? LARGE : MEDIUM);
         }
         m.updateAppWidget(id, v);
+    }
+
+    private static RemoteViews build(Context c, int size) {
+        int layout = size == SMALL ? R.layout.widget_small : size == MEDIUM ? R.layout.widget_medium : R.layout.widget_large;
+        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
+        Prefs p = new Prefs(c);
+        long now = System.currentTimeMillis();
+
+        // YouTube
+        long ytUntil = p.until("video");
+        boolean yt = ytUntil > now;
+        int left = p.freeLeft();
+        tile(c, v, "yt", yt, "YouTube", yt ? "до " + Guard.clock(ytUntil) + " · закрыть" : left > 0 ? Prefs.FREE_MINUTES + " мин · ещё " + left : "на сегодня всё",
+                R.drawable.wg_tile_yt, R.drawable.wg_dot_yt, R.drawable.wg_ic_play, yt ? "yt_close" : "yt");
+        if (size == SMALL) return v;
+
+        long tgUntil = p.until("tg"), grUntil = p.until("gray");
+        boolean tg = tgUntil > now, gr = grUntil > now;
+        tile(c, v, "tg", tg, "Telegram", tg ? "до " + Guard.clock(tgUntil) + " · закрыть" : "5 мин",
+                R.drawable.wg_tile_tg, R.drawable.wg_dot_tg, R.drawable.wg_ic_send, tg ? "tg_close" : "tg5");
+        tile(c, v, "gr", gr, "Цвет", gr ? "до " + Guard.clock(grUntil) + " · закрыть" : "5 мин",
+                R.drawable.wg_tile_gr, R.drawable.wg_dot_gr, R.drawable.wg_ic_palette, gr ? "gray_close" : "gray5");
+        if (size == MEDIUM) return v;
+
+        for (int min : TG) click(c, v, idOf(c, "c_tg" + min), "tg" + min);
+        for (int min : GRAY) click(c, v, idOf(c, "c_gr" + min), "gray" + min);
+        show(v, R.id.c_tg, !tg);
+        show(v, R.id.c_gr, !gr);
+        boolean night = Guard.nightNow(p), nightOpen = p.until("night") > now;
+        show(v, R.id.w_night, night);
+        if (night) {
+            v.setTextViewText(R.id.w_night_text, nightOpen ? "Ночь выключена до " + Guard.clock(p.until("night")) + " · вернуть" : "Ночь: открыть всё на 2 минуты");
+            click(c, v, R.id.w_night, nightOpen ? "night_close" : "night");
+        }
+        String status = yt || tg || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
+        v.setTextViewText(R.id.w_status, status);
+        return v;
+    }
+
+    /** Плитка: закрыто — свой цвет и иконка; открыто — зелёная, крестик, «до 14:20», нажатие закрывает. */
+    private static void tile(Context c, RemoteViews v, String key, boolean open, String title, String sub,
+                             int tint, int dot, int icon, String action) {
+        int t = idOf(c, "t_" + key), ic = idOf(c, "t_" + key + "_ic");
+        v.setInt(t, "setBackgroundResource", open ? R.drawable.wg_tile_open : tint);
+        v.setInt(ic, "setBackgroundResource", open ? R.drawable.wg_dot_open : dot);
+        v.setImageViewResource(ic, open ? R.drawable.wg_ic_close : icon);
+        v.setTextViewText(idOf(c, "t_" + key + "_title"), title);
+        v.setTextViewText(idOf(c, "t_" + key + "_sub"), sub);
+        click(c, v, t, action);
     }
 
     private static int idOf(Context c, String name) {

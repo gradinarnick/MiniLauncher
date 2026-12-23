@@ -402,8 +402,10 @@ public class InboxActivity extends Activity {
                     if (im != null) im.showSoftInput(et, 0);
                 });
             }
-            TextView send = Ui.text(this, "➤", 20, 0xFFFFFFFF, true);
-            send.setGravity(Gravity.CENTER);
+            android.widget.ImageView send = new android.widget.ImageView(this);
+            send.setImageResource(R.drawable.ic_send);
+            send.setImageTintList(android.content.res.ColorStateList.valueOf(0xFFFFFFFF));
+            send.setPadding(dp(11), dp(11), dp(11), dp(11));
             send.setBackground(Ui.round(Inbox.appColor(ch.pkg), dp(22)));
             LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(dp(44), dp(44));
             sp.leftMargin = dp(8);

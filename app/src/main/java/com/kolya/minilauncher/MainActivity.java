@@ -308,9 +308,12 @@ public class MainActivity extends Activity {
     }
 
     /** Строка с переключателем. Нажатие — onClick (сам решает, нужен ли код). */
-    private void toggleRow(LinearLayout card, String title, String sub, boolean on, Runnable onClick) {
+    private void toggleRow(LinearLayout card, int ic, int color, String title, String sub, boolean on, Runnable onClick) {
         LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, ic, on ? color : Ui.SUB, 42));
         LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, title, 17, Ui.INK, true));
         if (sub != null) txt.addView(Ui.text(this, sub, 14, Ui.SUB, false), Ui.lp(this, WRAP, WRAP, 2));
         row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
@@ -324,11 +327,10 @@ public class MainActivity extends Activity {
         card.addView(row);
     }
 
-    private void statusRow(LinearLayout card, String title, boolean ok, String okText, String badText, Runnable fix) {
+    private void statusRow(LinearLayout card, int ic, String title, boolean ok, String okText, String badText, Runnable fix) {
         LinearLayout row = Ui.row(this);
-        View dot = new View(this);
-        dot.setBackground(Ui.round(ok ? 0xFF22C55E : 0xFFF43F5E, dp(6)));
-        row.addView(dot, new LinearLayout.LayoutParams(dp(12), dp(12)));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, ic, ok ? 0xFF16A34A : 0xFFE11D48, 42));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, title, 16, Ui.INK, true));
@@ -346,8 +348,13 @@ public class MainActivity extends Activity {
     }
 
     private TextView bullet(String s) {
-        TextView t = Ui.text(this, "•  " + s, 15, Ui.INK, false);
+        TextView t = Ui.text(this, s, 15, Ui.INK, false);
         t.setPadding(0, dp(4), 0, dp(4));
+        android.graphics.drawable.Drawable d = getDrawable(R.drawable.ic_check).mutate();
+        d.setTint(Ui.ACCENT);
+        d.setBounds(0, 0, dp(18), dp(18));
+        t.setCompoundDrawablesRelative(d, null, null, null);
+        t.setCompoundDrawablePadding(dp(10));
         return t;
     }
 
@@ -596,13 +603,13 @@ public class MainActivity extends Activity {
             col.addView(hero);
 
             LinearLayout card = section(col, "Шаги настройки");
-            step(card, 1, "Ключ Google Authenticator", "Коды для отключения будут только у жены", keyOn(), () -> open(keyPage));
+            step(card, R.drawable.ic_key, "Ключ Google Authenticator", "Коды для отключения будут только у жены", keyOn(), () -> open(keyPage));
             divider(card);
-            step(card, 2, "Защита приложений", "Специальные возможности → «Фокус — защита»", guardOn(), this::openGuardSettings);
+            step(card, R.drawable.ic_shield, "Защита приложений", "Специальные возможности → «Фокус — защита»", guardOn(), this::openGuardSettings);
             divider(card);
-            step(card, 3, "Фильтр видео", "Закрывает видеосайты в любом браузере", filterOn(), this::startFilter);
+            step(card, R.drawable.ic_video_off, "Фильтр видео", "Закрывает видеосайты в любом браузере", filterOn(), this::startFilter);
             divider(card);
-            step(card, 4, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
+            step(card, R.drawable.ic_trash_guard, "Защита от удаления", "Без кода «Фокус» не удалить", adminOn(), this::requestAdmin);
         }
     }
 
@@ -617,7 +624,7 @@ public class MainActivity extends Activity {
                 on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFF1E3A8A, 0xFF7C3AED});
         g.setCornerRadius(dp(22));
         row.setBackground(g);
-        row.addView(Ui.text(this, "🌙", 30, 0xFFFFFFFF, false));
+        row.addView(Ui.glyph(this, R.drawable.ic_moon, 0xFFFFFFFF, 46));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, on ? "Всё открыто" : "Открыть всё на 2 минуты", 17, 0xFFFFFFFF, true));
@@ -663,7 +670,7 @@ public class MainActivity extends Activity {
         card.setBackground(g);
         LinearLayout row = Ui.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(Ui.text(this, "🎨", 30, 0xFFFFFFFF, false));
+        row.addView(Ui.glyph(this, R.drawable.ic_palette, 0xFFFFFFFF, 46));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, on ? "Экран цветной" : "Цвет без кода", 17, 0xFFFFFFFF, true));
@@ -722,7 +729,7 @@ public class MainActivity extends Activity {
         card.setBackground(g);
         LinearLayout row = Ui.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(Ui.text(this, "✈️", 28, 0xFFFFFFFF, false));
+        row.addView(Ui.glyph(this, R.drawable.ic_send, 0xFFFFFFFF, 46));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, on ? "Telegram открыт" : "Telegram", 17, 0xFFFFFFFF, true));
@@ -780,11 +787,11 @@ public class MainActivity extends Activity {
         LinearLayout col = page("Ещё");
         LinearLayout card = section(col, "Настройки");
         boolean vf = Guard.videoFilterActive(prefs);
-        navRow(card, R.drawable.ill_video_off, "Видео", vf ? "Заблокировано" : prefs.videoBlock() ? "Открыто временно" : "Выключено", () -> open(videoPage));
+        navRow(card, R.drawable.ic_video_off, 0xFFE11D48, "Видео", vf ? "Заблокировано" : prefs.videoBlock() ? "Открыто временно" : "Выключено", () -> open(videoPage));
         divider(card);
-        navRow(card, R.drawable.ill_gray, "Чёрно-белый экран", prefs.grayscale() ? "Включён" : "Выключен", () -> open(grayPage));
+        navRow(card, R.drawable.ic_contrast, 0xFF475569, "Чёрно-белый экран", prefs.grayscale() ? "Включён" : "Выключен", () -> open(grayPage));
         divider(card);
-        navRow(card, R.drawable.ill_key, "Ключ Google Authenticator", keyOn() ? "Настроен" : "Не настроен", () -> open(keyPage));
+        navRow(card, R.drawable.ic_key, 0xFFD97706, "Ключ Google Authenticator", keyOn() ? "Настроен" : "Не настроен", () -> open(keyPage));
 
         bankCard(col);
         inboxCard(col);
@@ -800,10 +807,10 @@ public class MainActivity extends Activity {
         col.addView(diag, Ui.lp(this, MATCH, WRAP, 10));
     }
 
-    private void navRow(LinearLayout card, int ill, String title, String sub, Runnable click) {
+    private void navRow(LinearLayout card, int ic, int color, String title, String sub, Runnable click) {
         LinearLayout row = Ui.row(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(Ui.image(this, ill, 40));
+        row.addView(Ui.glyph(this, ic, color, 42));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, title, 16, Ui.INK, true));
@@ -858,8 +865,13 @@ public class MainActivity extends Activity {
         card.addView(dots);
 
         if (!open && left > 0) {
-            TextView btn = Ui.text(this, "▶  Смотреть " + Prefs.FREE_MINUTES + " минут", 18, colors[0], true);
+            TextView btn = Ui.text(this, "Смотреть " + Prefs.FREE_MINUTES + " минут", 18, colors[0], true);
             btn.setGravity(Gravity.CENTER);
+            android.graphics.drawable.Drawable pl = getDrawable(R.drawable.ic_play).mutate();
+            pl.setTint(colors[0]);
+            pl.setBounds(0, 0, dp(22), dp(22));
+            btn.setCompoundDrawablesRelative(pl, null, null, null);
+            btn.setCompoundDrawablePadding(dp(8));
             btn.setPadding(dp(20), dp(16), dp(20), dp(16));
             float r = dp(22);
             btn.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
@@ -964,7 +976,7 @@ public class MainActivity extends Activity {
                 on ? new int[]{0xFFF59E0B, 0xFFEF4444} : new int[]{0xFF0F766E, 0xFF0369A1});
         g.setCornerRadius(dp(22));
         row.setBackground(g);
-        row.addView(Ui.text(this, "🏦", 30, 0xFFFFFFFF, false));
+        row.addView(Ui.glyph(this, R.drawable.ic_bank, 0xFFFFFFFF, 46));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         String name = prefs.bankApp() != null ? AppRepository.label(this, prefs.bankApp()) : "Банк";
@@ -1057,12 +1069,10 @@ public class MainActivity extends Activity {
         return String.join(" · ", parts);
     }
 
-    private void step(LinearLayout card, int n, String title, String sub, boolean done, Runnable action) {
+    private void step(LinearLayout card, int ic, String title, String sub, boolean done, Runnable action) {
         LinearLayout row = Ui.row(this);
-        TextView num = Ui.text(this, done ? "✓" : String.valueOf(n), 16, done ? 0xFFFFFFFF : Ui.ACCENT, true);
-        num.setGravity(Gravity.CENTER);
-        num.setBackground(Ui.round(done ? 0xFF22C55E : Ui.ACCENT_SOFT, dp(16)));
-        row.addView(num, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, done ? R.drawable.ic_check : ic, done ? 0xFF16A34A : Ui.ACCENT, 42));
         LinearLayout txt = Ui.col(this);
         txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, title, 16, done ? Ui.SUB : Ui.INK, true));
@@ -1106,8 +1116,13 @@ public class MainActivity extends Activity {
             String name = "all".equals(scope) ? "Всё" : "video".equals(scope) ? "Видео" : "bank".equals(scope) ? "Режим банка"
                     : "gray".equals(scope) ? "Цветной экран" : "tg".equals(scope) ? "Telegram" : "night".equals(scope) ? "Ночной режим выключен"
                     : scope.startsWith("app:") ? AppRepository.label(this, scope.substring(4)) : scope;
+            int ic = "all".equals(scope) ? R.drawable.ic_layers : "video".equals(scope) ? R.drawable.ic_play : "bank".equals(scope) ? R.drawable.ic_bank
+                    : "gray".equals(scope) ? R.drawable.ic_palette : "tg".equals(scope) ? R.drawable.ic_send : "night".equals(scope) ? R.drawable.ic_moon : R.drawable.ic_phone;
             LinearLayout row = Ui.row(this);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(Ui.glyph(this, ic, 0xFFD97706, 40));
             LinearLayout txt = Ui.col(this);
+            txt.setPadding(dp(12), 0, dp(8), 0);
             txt.addView(Ui.text(this, name, 16, Ui.INK, true));
             txt.addView(Ui.text(this, "до " + Guard.clock(e.getValue()), 14, Ui.AMBER, false));
             row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
@@ -1135,7 +1150,7 @@ public class MainActivity extends Activity {
         LinearLayout card = section(col, null);
         // Насовсем не выключается: по коду видео открывается на 30 минут, потом блок вернётся сам.
         if (!prefs.videoBlock()) prefs.setVideoBlock(true);
-        toggleRow(card, "Блокировать всё видео", "Выключить можно только на 30 минут по коду, потом включится само.", vf, () -> {
+        toggleRow(card, R.drawable.ic_video_off, 0xFFE11D48, "Блокировать всё видео", "Выключить можно только на 30 минут по коду, потом включится само.", vf, () -> {
             if (Guard.videoFilterActive(prefs)) {
                 requireCode("Открыть видео на 30 минут.", () -> {
                     prefs.setUntil("video", System.currentTimeMillis() + 30 * 60_000L);
@@ -1149,7 +1164,7 @@ public class MainActivity extends Activity {
             }
         });
         divider(card);
-        toggleRow(card, "Видео внутри Notion", "Сейчас фильтр NextDNS закрывает YouTube и в Notion: песни играют во время открытого доступа.",
+        toggleRow(card, R.drawable.ic_music, 0xFF0F766E, "Видео внутри Notion", "Сейчас фильтр NextDNS закрывает YouTube и в Notion: песни играют во время открытого доступа.",
                 prefs.notionVideo(), () -> {
                     if (!prefs.notionVideo()) {
                         requireCode("Разрешить видео внутри Notion.", () -> {
@@ -1165,9 +1180,9 @@ public class MainActivity extends Activity {
                 });
 
         LinearLayout st = section(col, "Как работает");
-        statusRow(st, "Фильтр NextDNS", filterOn(), "Видеосайты закрыты во всём телефоне", "«Частный DNS» не включён — браузеры закрыты", this::startFilter);
+        statusRow(st, R.drawable.ic_globe, "Фильтр NextDNS", filterOn(), "Видеосайты закрыты во всём телефоне", "«Частный DNS» не включён — браузеры закрыты", this::startFilter);
         divider(st);
-        statusRow(st, "Проверка адресной строки", guardOn(), "Видео закрывается в любом браузере", "Нужна защита в «Специальных возможностях»", this::openGuardSettings);
+        statusRow(st, R.drawable.ic_search, "Проверка адресной строки", guardOn(), "Видео закрывается в любом браузере", "Нужна защита в «Специальных возможностях»", this::openGuardSettings);
 
         LinearLayout what = section(col, "Что закрыто");
         what.addView(bullet("Видеосайты в любом браузере: Chrome, Яндекс, Samsung, Firefox, Edge…"));
@@ -1437,7 +1452,7 @@ public class MainActivity extends Activity {
                         : "Ночью закрыты соцсети, магазины, игры и видео. Всё остальное работает.");
 
         LinearLayout card = section(col, null);
-        toggleRow(card, "Ночной режим", "Включить — сразу. Выключить — по коду.", prefs.nightMode(), () -> {
+        toggleRow(card, R.drawable.ic_moon, Ui.ACCENT, "Ночной режим", "Включить — сразу. Выключить — по коду.", prefs.nightMode(), () -> {
             if (prefs.nightMode()) {
                 requireCode("Выключить ночной режим.", () -> {
                     prefs.setNightMode(false);
@@ -1524,7 +1539,7 @@ public class MainActivity extends Activity {
         hero(col, R.drawable.ill_gray, 0xFFF1F5F9, prefs.grayscale() ? "Весь телефон чёрно-белый" : "Цвета включены",
                 "Серый экран скучный — и в телефон меньше тянет залипать.");
         LinearLayout card = section(col, null);
-        toggleRow(card, "Чёрно-белый экран", "Включить — сразу. Выключить — по коду.", prefs.grayscale(), () -> {
+        toggleRow(card, R.drawable.ic_contrast, 0xFF475569, "Чёрно-белый экран", "Включить — сразу. Выключить — по коду.", prefs.grayscale(), () -> {
             if (prefs.grayscale()) {
                 requireCode("Вернуть цвета на экран.", () -> {
                     prefs.setGrayscale(false);
@@ -1539,7 +1554,7 @@ public class MainActivity extends Activity {
         });
         LinearLayout st = section(col, "Управление системой");
         boolean grant = Guard.canControlSystem(this);
-        statusRow(st, "Разрешение с компьютера", grant, "Выдано — «Фокус» сам держит ч/б экран и защиту",
+        statusRow(st, R.drawable.ic_computer, "Разрешение с компьютера", grant, "Выдано — «Фокус» сам держит ч/б экран и защиту",
                 "Не выдано — выдаётся один раз через компьютер", null);
         if (!grant) {
             TextView how = Ui.text(this,
@@ -1568,7 +1583,7 @@ public class MainActivity extends Activity {
         hero(col, R.drawable.ill_key, 0xFFEDE9FE, "Ключ настроен",
                 "Ослабить ограничения можно только с кодом из Google Authenticator владельца ключа. Каждый код работает один раз.");
         LinearLayout card = section(col, null);
-        toggleRow(card, "Защита настроек", "Закрывает экраны, где «Фокус» можно отключить или удалить", prefs.protect(), () -> {
+        toggleRow(card, R.drawable.ic_shield, 0xFF16A34A, "Защита настроек", "Закрывает экраны, где «Фокус» можно отключить или удалить", prefs.protect(), () -> {
             if (prefs.protect()) {
                 requireCode("Выключить защиту настроек.", () -> {
                     prefs.setProtect(false);
@@ -1700,17 +1715,17 @@ public class MainActivity extends Activity {
         freeVideoCard(col);
 
         LinearLayout what = section(col, "Что открыть");
-        choice(what, "Только видео", "YouTube и видеосайты; ночь и правила остаются", "video".equals(unlockScope), () -> {
+        choice(what, R.drawable.ic_play, "Только видео", "YouTube и видеосайты; ночь и правила остаются", "video".equals(unlockScope), () -> {
             unlockScope = "video";
             render();
         });
-        choice(what, "Одно приложение", unlockApp == null ? "Выбрать приложение" : unlockApp.label, "app".equals(unlockScope), () ->
+        choice(what, R.drawable.ic_phone, "Одно приложение", unlockApp == null ? "Выбрать приложение" : unlockApp.label, "app".equals(unlockScope), () ->
                 appPicker("Какое приложение открыть?", a -> {
                     unlockScope = "app";
                     unlockApp = a;
                     render();
                 }));
-        choice(what, "Всё", "Все ограничения, включая ночь и видео", "all".equals(unlockScope), () -> {
+        choice(what, R.drawable.ic_layers, "Всё", "Все ограничения, включая ночь и видео", "all".equals(unlockScope), () -> {
             unlockScope = "all";
             render();
         });
@@ -1756,7 +1771,7 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void choice(LinearLayout card, String title, String sub, boolean sel, Runnable click) {
+    private void choice(LinearLayout card, int ic, String title, String sub, boolean sel, Runnable click) {
         LinearLayout row = Ui.row(this);
         row.setPadding(dp(12), dp(12), dp(12), dp(12));
         GradientDrawable bg = Ui.round(sel ? 0xFFE0F2FE : 0xFFFFFFFF, dp(16));
@@ -1766,12 +1781,14 @@ public class MainActivity extends Activity {
         GradientDrawable d = Ui.round(sel ? 0xFF0284C7 : 0xFFFFFFFF, dp(9));
         d.setStroke(dp(2), sel ? 0xFF0284C7 : 0xFFCBD5E1);
         dot.setBackground(d);
-        row.addView(dot, new LinearLayout.LayoutParams(dp(18), dp(18)));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, ic, sel ? 0xFF0284C7 : Ui.SUB, 40));
         LinearLayout txt = Ui.col(this);
-        txt.setPadding(dp(12), 0, 0, 0);
+        txt.setPadding(dp(12), 0, dp(8), 0);
         txt.addView(Ui.text(this, title, 16, Ui.INK, true));
         txt.addView(Ui.text(this, sub, 13, Ui.SUB, false));
         row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        row.addView(dot, new LinearLayout.LayoutParams(dp(18), dp(18)));
         Ui.clickable(row, 16, click);
         card.addView(row, Ui.lp(this, MATCH, WRAP, card.getChildCount() == 0 ? 0 : 8));
     }
