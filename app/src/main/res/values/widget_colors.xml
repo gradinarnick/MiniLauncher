@@ -1,18 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Цвета виджета «Фокуса» (дизайн 3, 23.12.2026). -->
 <resources>
-    <color name="wg_bg">#FFF8F8FC</color>
-    <color name="wg_text">#FF1C1B22</color>
-    <color name="wg_muted">#FF6E6A7C</color>
-    <color name="wg_chip">#FFEDEBF3</color>
-    <color name="wg_yt_tint">#FFFFE8EC</color>
-    <color name="wg_yt">#FFF0294F</color>
-    <color name="wg_tg_tint">#FFE3F2FD</color>
-    <color name="wg_tg">#FF1E88E5</color>
-    <color name="wg_gr_tint">#FFF0EAFE</color>
-    <color name="wg_gr">#FF7C4DFF</color>
-    <color name="wg_open_tint">#FFDDF6E6</color>
-    <color name="wg_open">#FF16A34A</color>
-    <color name="wg_night">#FF5B5BD6</color>
-    <color name="wg_bk_tint">#FFDDF5F1</color>
-    <color name="wg_bk">#FF0D9488</color>
+    <color name="wg_bg">#FFFBF8FD</color>
+    <color name="wg_tile">#FFEFEBF4</color>
+    <color name="wg_text">#FF1B1B21</color>
+    <color name="wg_muted">#FF6B6873</color>
+    <color name="wg_accent">#FF4F46E5</color>
+    <color name="wg_accent_soft">#1F5B5BD6</color>
+    <color name="wg_chip_line">#FFE0DCE8</color>
+    <color name="wg_on_open">#FFFFFFFF</color>
+    <color name="wg_on_open_sub">#CCFFFFFF</color>
+    <color name="wg_open_dot">#2EFFFFFF</color>
+    <color name="wg_open_ring">#40FFFFFF</color>
+    <color name="wg_yt">#FFE5484D</color>
+    <color name="wg_yt_soft">#21E5484D</color>
+    <color name="wg_yt_ring">#2EE5484D</color>
+    <color name="wg_tg">#FF2F80ED</color>
+    <color name="wg_tg_soft">#212F80ED</color>
+    <color name="wg_tg_ring">#2E2F80ED</color>
+    <color name="wg_gr">#FF8E4EC6</color>
+    <color name="wg_gr_soft">#218E4EC6</color>
+    <color name="wg_gr_ring">#2E8E4EC6</color>
+    <color name="wg_bk">#FF12A594</color>
+    <color name="wg_bk_soft">#2112A594</color>
+    <color name="wg_bk_ring">#2E12A594</color>
 </resources>
