@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wg_bg">#FF1B1A21</color>
+    <color name="wg_text">#FFF3F1F8</color>
+    <color name="wg_muted">#FFA9A4B8</color>
+    <color name="wg_chip">#FF2B2933</color>
+    <color name="wg_yt_tint">#FF3A1F27</color>
+    <color name="wg_yt">#FFFF4D6D</color>
+    <color name="wg_tg_tint">#FF1B2B3D</color>
+    <color name="wg_tg">#FF4FA8F5</color>
+    <color name="wg_gr_tint">#FF2A2342</color>
+    <color name="wg_gr">#FF9F7BFF</color>
+    <color name="wg_open_tint">#FF16301F</color>
+    <color name="wg_open">#FF34D27A</color>
+    <color name="wg_night">#FF8C8CF0</color>
+</resources>
