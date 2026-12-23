@@ -84,6 +84,11 @@ public class FocusWidget extends AppWidgetProvider {
                 p.setUntil("night", now + 2 * 60_000L);
                 msg = "Всё открыто до " + Guard.clock(p.until("night"));
             }
+        } else if (a.equals("bank_close")) {
+            p.setUntil("bank", 0);
+            Net.ensureAccessibility(c);
+            Net.enforcePrivateDns(c);
+            msg = "Защита снова включена";
         } else if (a.equals("night_close")) {
             p.setUntil("night", 0);
             msg = "Ночной режим снова включён";
@@ -103,7 +108,7 @@ public class FocusWidget extends AppWidgetProvider {
         for (int id : ids) draw(c, m, id);
     }
 
-    private static final int SMALL = 0, MEDIUM = 1, LARGE = 2;
+    private static final int SMALL = 0, MEDIUM = 1, LARGE = 2, WIDE = 3;
 
     private static void draw(Context c, AppWidgetManager m, int id) {
         RemoteViews v;
@@ -111,20 +116,22 @@ public class FocusWidget extends AppWidgetProvider {
             // Android сам выбирает разметку по размеру, который тянет пользователь.
             java.util.Map<android.util.SizeF, RemoteViews> map = new java.util.HashMap<>();
             map.put(new android.util.SizeF(110f, 50f), build(c, SMALL));
-            map.put(new android.util.SizeF(240f, 50f), build(c, MEDIUM));
-            map.put(new android.util.SizeF(240f, 190f), build(c, LARGE));
+            map.put(new android.util.SizeF(300f, 50f), build(c, WIDE));
+            map.put(new android.util.SizeF(240f, 110f), build(c, MEDIUM));
+            map.put(new android.util.SizeF(250f, 250f), build(c, LARGE));
             v = new RemoteViews(map);
         } else {
             Bundle o = m.getAppWidgetOptions(id);
             int w = o == null ? 250 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
             int h = o == null ? 110 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
-            v = build(c, w < 240 ? SMALL : h >= 190 ? LARGE : MEDIUM);
+            v = build(c, h < 110 ? (w >= 300 ? WIDE : SMALL) : w < 240 ? SMALL : h >= 250 && w >= 250 ? LARGE : MEDIUM);
         }
         m.updateAppWidget(id, v);
     }
 
     private static RemoteViews build(Context c, int size) {
-        int layout = size == SMALL ? R.layout.widget_small : size == MEDIUM ? R.layout.widget_medium : R.layout.widget_large;
+        int layout = size == SMALL ? R.layout.widget_small : size == WIDE ? R.layout.widget_wide
+                : size == MEDIUM ? R.layout.widget_medium : R.layout.widget_large;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         Prefs p = new Prefs(c);
         long now = System.currentTimeMillis();
@@ -133,17 +140,30 @@ public class FocusWidget extends AppWidgetProvider {
         long ytUntil = p.until("video");
         boolean yt = ytUntil > now;
         int left = p.freeLeft();
-        tile(c, v, "yt", yt, "YouTube", yt ? "до " + Guard.clock(ytUntil) + " · закрыть" : left > 0 ? Prefs.FREE_MINUTES + " мин · ещё " + left : "на сегодня всё",
+        String close = size == WIDE ? "" : " · закрыть";
+        tile(c, v, "yt", yt, "YouTube", yt ? "до " + Guard.clock(ytUntil) + close : left > 0 ? Prefs.FREE_MINUTES + " мин · ещё " + left : "на сегодня всё",
                 R.drawable.wg_tile_yt, R.drawable.wg_dot_yt, R.drawable.wg_ic_play, yt ? "yt_close" : "yt");
         if (size == SMALL) return v;
 
         long tgUntil = p.until("tg"), grUntil = p.until("gray");
         boolean tg = tgUntil > now, gr = grUntil > now;
-        tile(c, v, "tg", tg, "Telegram", tg ? "до " + Guard.clock(tgUntil) + " · закрыть" : "5 мин",
+        tile(c, v, "tg", tg, "Telegram", tg ? "до " + Guard.clock(tgUntil) + close : "5 мин",
                 R.drawable.wg_tile_tg, R.drawable.wg_dot_tg, R.drawable.wg_ic_send, tg ? "tg_close" : "tg5");
-        tile(c, v, "gr", gr, "Цвет", gr ? "до " + Guard.clock(grUntil) + " · закрыть" : "5 мин",
+        tile(c, v, "gr", gr, "Цвет", gr ? "до " + Guard.clock(grUntil) + close : "5 мин",
                 R.drawable.wg_tile_gr, R.drawable.wg_dot_gr, R.drawable.wg_ic_palette, gr ? "gray_close" : "gray5");
-        if (size == MEDIUM) return v;
+        // Банк: «Фокус» выключается на 10 минут и открывает приложение банка (как кнопка на главном экране).
+        long bkUntil = p.until("bank");
+        boolean bk = bkUntil > now;
+        String bankName = p.bankApp() != null ? AppRepository.label(c, p.bankApp()) : "Банк";
+        tile(c, v, "bk", bk, bankName, bk ? "до " + Guard.clock(bkUntil) + (size == WIDE ? "" : " · включить") : "10 мин",
+                R.drawable.wg_tile_bk, R.drawable.wg_dot_bk, R.drawable.wg_ic_bank, bk ? "bank_close" : null);
+        if (!bk) {
+            Intent bi = new Intent(c, MainActivity.class).putExtra("page", "bank")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            v.setOnClickPendingIntent(R.id.t_bk, PendingIntent.getActivity(c, 7301, bi,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        if (size != LARGE) return v;
 
         for (int min : TG) click(c, v, idOf(c, "c_tg" + min), "tg" + min);
         for (int min : GRAY) click(c, v, idOf(c, "c_gr" + min), "gray" + min);
@@ -155,7 +175,7 @@ public class FocusWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_night_text, nightOpen ? "Ночь выключена до " + Guard.clock(p.until("night")) + " · вернуть" : "Ночь: открыть всё на 2 минуты");
             click(c, v, R.id.w_night, nightOpen ? "night_close" : "night");
         }
-        String status = yt || tg || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
+        String status = bk ? "защита выключена для банка" : yt || tg || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
         v.setTextViewText(R.id.w_status, status);
         return v;
     }
@@ -169,7 +189,7 @@ public class FocusWidget extends AppWidgetProvider {
         v.setImageViewResource(ic, open ? R.drawable.wg_ic_close : icon);
         v.setTextViewText(idOf(c, "t_" + key + "_title"), title);
         v.setTextViewText(idOf(c, "t_" + key + "_sub"), sub);
-        click(c, v, t, action);
+        if (action != null) click(c, v, t, action);
     }
 
     private static int idOf(Context c, String name) {

@@ -117,12 +117,14 @@ public class MainActivity extends Activity {
             current = unlockPage;
         }
         render();
+        if ("bank".equals(getIntent().getStringExtra("page"))) handler.post(this::openBank); // кнопка «Банк» в виджете
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         if ("unlock".equals(intent.getStringExtra("page")) && current != unlockPage) open(unlockPage);
+        if ("bank".equals(intent.getStringExtra("page"))) handler.post(this::openBank);
     }
 
     @Override
@@ -994,6 +996,7 @@ public class MainActivity extends Activity {
                 Net.ensureAccessibility(this);
                 Net.enforcePrivateDns(this);
                 toast("Защита снова включена");
+                FocusWidget.updateAll(this);
                 render();
             } else {
                 openBank();
@@ -1039,6 +1042,7 @@ public class MainActivity extends Activity {
             prefs.setUntil("bank", System.currentTimeMillis() + 10 * 60_000L);
             GuardService.pauseForBank();
             FilterVpn.bankPause(this);
+            FocusWidget.updateAll(this);
             toast(auto ? "Защита выключена на 10 минут" : "Защита выключена. После банка включи её на главном экране «Фокуса»");
             Intent li = getPackageManager().getLaunchIntentForPackage(bankPkg);
             if (li != null) {
