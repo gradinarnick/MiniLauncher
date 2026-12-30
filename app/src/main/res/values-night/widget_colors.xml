@@ -24,4 +24,7 @@
     <color name="wg_bk">#FF3DD6C2</color>
     <color name="wg_bk_soft">#333DD6C2</color>
     <color name="wg_bk_ring">#403DD6C2</color>
+    <color name="wg_ig">#FFFF6B9A</color>
+    <color name="wg_ig_soft">#33FF6B9A</color>
+    <color name="wg_ig_ring">#40FF6B9A</color>
 </resources>
