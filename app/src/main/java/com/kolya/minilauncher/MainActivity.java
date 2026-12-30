@@ -555,6 +555,9 @@ public class MainActivity extends Activity {
             col.addView(st);
         }
 
+        // ---- всё на 5 минут без кода, сколько угодно раз (просьба Коли, 30.12.2026)
+        allCard(col);
+
         // ---- главное: YouTube без кода
         if (prefs.videoBlock()) freeVideoCard(col);
 
@@ -717,6 +720,45 @@ public class MainActivity extends Activity {
             }
             card.addView(chips);
         }
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** Снять все блокировки на 5 минут без кода, сколько угодно раз. Потом всё закроется само. */
+    private void allCard(LinearLayout col) {
+        long until = prefs.until("all");
+        boolean on = until > System.currentTimeMillis();
+        LinearLayout card = Ui.row(this);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFF334155, 0xFF0F172A});
+        g.setCornerRadius(dp(22));
+        card.setBackground(g);
+        card.addView(Ui.glyph(this, R.drawable.ic_layers, 0xFFFFFFFF, 46));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, on ? "Все блокировки сняты" : "Снять всё на 5 минут", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "до " + Guard.clock(until) + ", потом всё закроется само"
+                : "Без кода, сколько угодно раз", 13, 0xE6FFFFFF, false));
+        card.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        TextView b = Ui.text(this, on ? "Закрыть" : "Снять", 15, on ? 0xFF059669 : 0xFF0F172A, true);
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
+        float rc = dp(18);
+        b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+        b.setOnClickListener(v -> {
+            if (on) {
+                prefs.setUntil("all", 0);
+                toast("Всё снова закрыто");
+            } else {
+                prefs.setUntil("all", System.currentTimeMillis() + 5 * 60_000L);
+                if (Guard.canControlSystem(this)) Guard.setPhoneGrayscale(this, false);
+                toast("Всё открыто до " + Guard.clock(prefs.until("all")));
+            }
+            Net.enforcePrivateDns(this);
+            FocusWidget.updateAll(this);
+            render();
+        });
+        card.addView(b);
         col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
     }
 

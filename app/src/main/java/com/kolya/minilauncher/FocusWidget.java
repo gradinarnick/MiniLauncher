@@ -81,6 +81,15 @@ public class FocusWidget extends AppWidgetProvider {
                     break;
                 }
             }
+        } else if (a.equals("all5")) {
+            p.setUntil("all", now + 5 * 60_000L);
+            if (Guard.canControlSystem(c)) Guard.setPhoneGrayscale(c, false);
+            Net.enforcePrivateDns(c);
+            msg = "Всё открыто до " + Guard.clock(p.until("all"));
+        } else if (a.equals("all_close")) {
+            p.setUntil("all", 0);
+            Net.enforcePrivateDns(c);
+            msg = "Всё снова закрыто";
         } else if (a.equals("ig_close")) {
             p.setUntil("ig", 0);
             Net.enforcePrivateDns(c);
@@ -135,14 +144,14 @@ public class FocusWidget extends AppWidgetProvider {
             java.util.Map<android.util.SizeF, RemoteViews> map = new java.util.HashMap<>();
             map.put(new android.util.SizeF(110f, 50f), build(c, SMALL));
             map.put(new android.util.SizeF(300f, 50f), build(c, WIDE));
-            map.put(new android.util.SizeF(240f, 120f), build(c, MEDIUM));
-            map.put(new android.util.SizeF(250f, 220f), build(c, LARGE));
+            map.put(new android.util.SizeF(240f, 150f), build(c, MEDIUM));
+            map.put(new android.util.SizeF(250f, 250f), build(c, LARGE));
             v = new RemoteViews(map);
         } else {
             Bundle o = m.getAppWidgetOptions(id);
             int w = o == null ? 250 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
             int h = o == null ? 110 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
-            v = build(c, h < 120 ? (w >= 300 ? WIDE : SMALL) : w < 240 ? SMALL : h >= 220 && w >= 250 ? LARGE : MEDIUM);
+            v = build(c, h < 150 ? (w >= 300 ? WIDE : SMALL) : w < 240 ? SMALL : h >= 250 && w >= 250 ? LARGE : MEDIUM);
         }
         m.updateAppWidget(id, v);
     }
@@ -154,6 +163,12 @@ public class FocusWidget extends AppWidgetProvider {
         Prefs p = new Prefs(c);
         long now = System.currentTimeMillis();
 
+        long allUntil = p.until("all");
+        boolean all = allUntil > now;
+        if (!row(c, v, "al", all, allUntil, "all_close")) {
+            v.setTextViewText(R.id.c_al, "Снять всё на 5 мин");
+            click(c, v, R.id.c_al, "all5");
+        }
         long ytUntil = p.until("video");
         boolean yt = ytUntil > now;
         int left = p.freeLeft();
@@ -186,7 +201,7 @@ public class FocusWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.c_nt, "Открыть всё на 2 мин");
             click(c, v, R.id.c_nt, "night");
         }
-        String status = bk ? "защита выключена для банка" : yt || tg || ig || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
+        String status = all ? "всё открыто на 5 мин" : bk ? "защита выключена для банка" : yt || tg || ig || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
         v.setTextViewText(R.id.w_status, status);
         return v;
     }
