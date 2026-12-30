@@ -8,7 +8,17 @@
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Фокус" android:textColor="@color/wg_text" android:textSize="14sp" android:fontFamily="sans-serif-medium" />
         <TextView android:id="@+id/w_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/wg_pill" android:paddingStart="8dp" android:paddingEnd="8dp" android:paddingTop="2dp" android:paddingBottom="2dp" android:textColor="@color/wg_accent" android:textSize="11sp" android:maxLines="1" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/r_nt" android:layout_width="match_parent" android:layout_height="30dp" android:visibility="gone" android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:id="@+id/r_al" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/wg_dot_al" android:padding="6dp" android:src="@drawable/wg_ic_unlock" />
+        <TextView android:layout_width="70dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Всё" android:textColor="@color/wg_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:id="@+id/r_al_chips" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/c_al" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+        </LinearLayout>
+        <TextView android:id="@+id/r_al_state" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:visibility="gone"
+            android:background="@drawable/wg_chip_open" android:gravity="center" android:textColor="@color/wg_on_open" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/r_nt" android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="6dp" android:visibility="gone" android:orientation="horizontal" android:gravity="center_vertical">
         <ImageView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/wg_dot_nt" android:padding="6dp" android:src="@drawable/wg_ic_moon" />
         <TextView android:layout_width="70dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Ночь" android:textColor="@color/wg_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
         <LinearLayout android:id="@+id/r_nt_chips" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal">
