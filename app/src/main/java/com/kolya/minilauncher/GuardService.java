@@ -121,6 +121,23 @@ public class GuardService extends AccessibilityService {
         if (!FilterVpn.running) FilterVpn.start(this);
         // Наступила ночь, кончился лимит или временный доступ — закрываем открытое приложение.
         if (foreground != null) evaluate(foreground);
+        PowerManager fpm = getSystemService(PowerManager.class);
+        boolean awake = fpm == null || fpm.isInteractive();
+        Family.tick(this, prefs, awake ? foreground : null, foregroundSince, this::familyKick);
+    }
+
+    private long foregroundSince;
+
+    /** Команда «Выкинуть» со страницы семьи. */
+    private void familyKick(String pkg) {
+        if (pkg.equals(foreground)) {
+            performGlobalAction(GLOBAL_ACTION_HOME);
+            Toast.makeText(this, "Приложение закрыли со страницы «Семья»", Toast.LENGTH_LONG).show();
+        }
+        handler.postDelayed(() -> {
+            ActivityManager am = getSystemService(ActivityManager.class);
+            if (am != null) try { am.killBackgroundProcesses(pkg); } catch (Exception ignored) { }
+        }, 1200);
     }
 
     private boolean lastVideoBlock = true, vbKnown;
@@ -169,6 +186,7 @@ public class GuardService extends AccessibilityService {
             if (!pkg.equals(foreground)) {
                 account(System.currentTimeMillis());
                 foreground = pkg;
+                foregroundSince = System.currentTimeMillis();
                 for (String k : new ArrayList<>(passes.keySet())) if (!k.equals(pkg)) passes.remove(k);
                 evaluate(pkg);
             }

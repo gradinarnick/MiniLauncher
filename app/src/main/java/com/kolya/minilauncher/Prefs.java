@@ -94,6 +94,36 @@ final class Prefs {
         return m;
     }
 
+    // ------------------------------------------------------------ «Семья» (30.12.2026)
+
+    String str(String k) { return sp.getString(k, null); }
+    void putStr(String k, String v) { sp.edit().putString(k, v).commit(); }
+    long famBlock(String pkg) { return sp.getLong("fblock:" + pkg, 0); }
+    void setFamBlock(String pkg, long t) {
+        if (t <= 0) sp.edit().remove("fblock:" + pkg).commit();
+        else sp.edit().putLong("fblock:" + pkg, t).commit();
+    }
+    Map<String, Long> famBlocks() {
+        long now = System.currentTimeMillis();
+        Map<String, Long> m = new HashMap<>();
+        for (Map.Entry<String, ?> e : sp.getAll().entrySet()) {
+            if (e.getKey().startsWith("fblock:") && e.getValue() instanceof Long && (Long) e.getValue() > now) {
+                m.put(e.getKey().substring(7), (Long) e.getValue());
+            }
+        }
+        return m;
+    }
+    /** Минуты в приложениях за сегодня: пакет → миллисекунды. */
+    Map<String, Long> usageToday() {
+        Map<String, Long> m = new HashMap<>();
+        for (String k : sp.getAll().keySet()) {
+            if (!k.startsWith("use:")) continue;
+            long v = usedToday(k.substring(4));
+            if (v > 0) m.put(k.substring(4), v);
+        }
+        return m;
+    }
+
     // ------------------------------------------------------------ время в приложениях за сегодня
 
     static int today() {

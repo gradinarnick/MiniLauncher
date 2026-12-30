@@ -118,6 +118,7 @@ public class MainActivity extends Activity {
         }
         render();
         if ("bank".equals(getIntent().getStringExtra("page"))) handler.post(this::openBank); // кнопка «Банк» в виджете
+        familyJoin(getIntent());
     }
 
     @Override
@@ -125,6 +126,15 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         if ("unlock".equals(intent.getStringExtra("page")) && current != unlockPage) open(unlockPage);
         if ("bank".equals(intent.getStringExtra("page"))) handler.post(this::openBank);
+        familyJoin(intent);
+    }
+
+    /** Ссылка «Этот телефон» со страницы семьи. */
+    private void familyJoin(Intent i) {
+        if (i == null || !Family.join(this, i.getData())) return;
+        i.setData(null);
+        toast("Телефон подключён к «Семье»");
+        render();
     }
 
     @Override
@@ -574,6 +584,9 @@ public class MainActivity extends Activity {
         // ---- банк: одна кнопка, «Фокус» выключается на 10 минут
         bankHomeCard(col);
 
+        // ---- «Семья»: время в приложениях, выкинуть, закрыть на время (30.12.2026)
+        familyCard(col);
+
         // ---- временный доступ сейчас
         Map<String, Long> active = prefs.activeUnlocks();
         if (!active.isEmpty()) {
@@ -759,6 +772,60 @@ public class MainActivity extends Activity {
             render();
         });
         card.addView(b);
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** «Семья»: чей это телефон и кнопка страницы семьи, где видно все устройства. */
+    private void familyCard(LinearLayout col) {
+        String url = Family.url(prefs);
+        LinearLayout card = Ui.col(this);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF6366F1, 0xFFA855F7});
+        g.setCornerRadius(dp(22));
+        card.setBackground(g);
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, R.drawable.ic_family, 0xFFFFFFFF, 46));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, "Семья", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, url == null ? "Открой на этом телефоне ссылку страницы семьи и нажми «Этот телефон»"
+                : "Телефон " + (Family.owner(prefs).equals("Диана") ? "Дианы" : "Коли") + " · сколько времени в приложениях, выкинуть, закрыть", 13, 0xE6FFFFFF, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        card.addView(row);
+        if (url != null) {
+            LinearLayout chips = Ui.row(this);
+            chips.setPadding(0, dp(12), 0, 0);
+            String[][] opts = {{"Коля", "Мой (Коля)"}, {"Диана", "Дианы"}};
+            for (String[] o : opts) {
+                boolean sel = Family.owner(prefs).equals(o[0]);
+                TextView c = Ui.text(this, o[1], 14, sel ? 0xFF4F46E5 : 0xFFFFFFFF, true);
+                c.setGravity(Gravity.CENTER);
+                c.setPadding(dp(12), dp(9), dp(12), dp(9));
+                float rc = dp(16);
+                c.setBackground(Ui.pressable(Ui.round(sel ? 0xFFFFFFFF : 0x33FFFFFF, rc), rc));
+                c.setOnClickListener(v -> { prefs.putStr("fam_owner", o[0]); render(); });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1);
+                lp.setMarginEnd(dp(8));
+                chips.addView(c, lp);
+            }
+            TextView open = Ui.text(this, "Открыть", 14, 0xFF4F46E5, true);
+            open.setGravity(Gravity.CENTER);
+            open.setPadding(dp(14), dp(9), dp(14), dp(9));
+            float rc = dp(16);
+            open.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            open.setOnClickListener(v -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+                    if (Lists.mainBrowser != null) i.setPackage(Lists.mainBrowser);
+                    startActivity(i);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))); } catch (Exception ignored) { }
+                }
+            });
+            chips.addView(open);
+            card.addView(chips);
+        }
         col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
     }
 

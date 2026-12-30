@@ -108,6 +108,13 @@ final class Guard {
     static Verdict check(Context c, Prefs p, String pkg, long now) {
         if (RETIRED) return ALLOW;
         if (pkg == null || pkg.equals(c.getPackageName()) || Lists.isAlwaysAllowed(pkg)) return ALLOW;
+        // «Семья»: приложение закрыто с другого устройства — сильнее любых разблокировок.
+        long fb = p.famBlock(pkg);
+        if (fb > now) {
+            return new Verdict(BLOCK, "Закрыто семьёй",
+                    "Это приложение закрыли со страницы «Семья»\nдо " + clock(fb) + ".",
+                    R.drawable.ill_block, 0, false);
+        }
         if (temp(p, "all")) return ALLOW;
 
         if (Lists.isInstagram(pkg)) {
