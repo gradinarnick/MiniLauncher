@@ -560,6 +560,7 @@ public class MainActivity extends Activity {
 
         // ---- Telegram на 2/5/10/15 минут без кода
         tgCard(col);
+        igCard(col);
 
         // ---- ночью: всё открыть на 2 минуты без кода
         if (Guard.nightNow(prefs)) nightBreakCard(col);
@@ -766,6 +767,73 @@ public class MainActivity extends Activity {
                     toast("Telegram открыт до " + Guard.clock(prefs.until("tg")));
                     Intent li = null;
                     for (String p : new String[]{"org.telegram.messenger", "org.telegram.messenger.web", "org.thunderdog.challegram"}) {
+                        li = getPackageManager().getLaunchIntentForPackage(p);
+                        if (li != null) break;
+                    }
+                    if (li != null) {
+                        li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        try { startActivity(li); } catch (Exception ignored) { }
+                    }
+                    render();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP, 1);
+                if (m != 2) lp.leftMargin = dp(6);
+                chips.addView(b, lp);
+            }
+            card.addView(chips);
+        }
+        col.addView(card, Ui.lp(this, MATCH, WRAP, 12));
+    }
+
+    /** Instagram закрыт; открыть без кода на 2, 3, 15 или 30 минут, потом закроется сам (фильтр переключается на профиль с Instagram). */
+    private void igCard(LinearLayout col) {
+        long until = prefs.until("ig");
+        boolean on = until > System.currentTimeMillis();
+        LinearLayout card = Ui.col(this);
+        card.setPadding(dp(16), dp(14), dp(14), dp(14));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                on ? new int[]{0xFF22C55E, 0xFF06B6D4} : new int[]{0xFFF43F5E, 0xFF8B5CF6});
+        g.setCornerRadius(dp(22));
+        card.setBackground(g);
+        LinearLayout row = Ui.row(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(Ui.glyph(this, R.drawable.ic_camera, 0xFFFFFFFF, 46));
+        LinearLayout txt = Ui.col(this);
+        txt.setPadding(dp(12), 0, dp(8), 0);
+        txt.addView(Ui.text(this, on ? "Instagram открыт" : "Instagram", 17, 0xFFFFFFFF, true));
+        txt.addView(Ui.text(this, on ? "до " + Guard.clock(until) + ", потом закроется сам"
+                : "На сколько минут? Без кода", 13, 0xE6FFFFFF, false));
+        row.addView(txt, new LinearLayout.LayoutParams(0, WRAP, 1));
+        if (on) {
+            TextView c = Ui.text(this, "Закрыть", 15, 0xFF059669, true);
+            c.setPadding(dp(16), dp(10), dp(16), dp(10));
+            float rc = dp(18);
+            c.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, rc), rc));
+            c.setOnClickListener(v -> {
+                prefs.setUntil("ig", 0);
+                Net.enforcePrivateDns(this);
+                toast("Instagram снова закрыт");
+                render();
+            });
+            row.addView(c);
+        }
+        card.addView(row);
+        if (!on) {
+            LinearLayout chips = Ui.row(this);
+            chips.setPadding(0, dp(12), 0, 0);
+            for (int m : new int[]{2, 3, 15, 30}) {
+                final int min = m;
+                TextView b = Ui.text(this, m + " мин", 14, 0xFFDB2777, true);
+                b.setGravity(Gravity.CENTER);
+                b.setPadding(0, dp(9), 0, dp(9));
+                float r = dp(14);
+                b.setBackground(Ui.pressable(Ui.round(0xFFFFFFFF, r), r));
+                b.setOnClickListener(v -> {
+                    prefs.setUntil("ig", System.currentTimeMillis() + min * 60_000L);
+                    Net.enforcePrivateDns(this);
+                    toast("Instagram открыт до " + Guard.clock(prefs.until("ig")));
+                    Intent li = null;
+                    for (String p : new String[]{"com.instagram.android", "com.instagram.lite"}) {
                         li = getPackageManager().getLaunchIntentForPackage(p);
                         if (li != null) break;
                     }
@@ -1118,10 +1186,10 @@ public class MainActivity extends Activity {
             first = false;
             String scope = e.getKey();
             String name = "all".equals(scope) ? "Всё" : "video".equals(scope) ? "Видео" : "bank".equals(scope) ? "Режим банка"
-                    : "gray".equals(scope) ? "Цветной экран" : "tg".equals(scope) ? "Telegram" : "night".equals(scope) ? "Ночной режим выключен"
+                    : "gray".equals(scope) ? "Цветной экран" : "tg".equals(scope) ? "Telegram" : "ig".equals(scope) ? "Instagram" : "night".equals(scope) ? "Ночной режим выключен"
                     : scope.startsWith("app:") ? AppRepository.label(this, scope.substring(4)) : scope;
             int ic = "all".equals(scope) ? R.drawable.ic_layers : "video".equals(scope) ? R.drawable.ic_play : "bank".equals(scope) ? R.drawable.ic_bank
-                    : "gray".equals(scope) ? R.drawable.ic_palette : "tg".equals(scope) ? R.drawable.ic_send : "night".equals(scope) ? R.drawable.ic_moon : R.drawable.ic_phone;
+                    : "gray".equals(scope) ? R.drawable.ic_palette : "tg".equals(scope) ? R.drawable.ic_send : "ig".equals(scope) ? R.drawable.ic_camera : "night".equals(scope) ? R.drawable.ic_moon : R.drawable.ic_phone;
             LinearLayout row = Ui.row(this);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(Ui.glyph(this, ic, 0xFFD97706, 40));

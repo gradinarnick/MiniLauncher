@@ -110,6 +110,13 @@ final class Guard {
         if (pkg == null || pkg.equals(c.getPackageName()) || Lists.isAlwaysAllowed(pkg)) return ALLOW;
         if (temp(p, "all")) return ALLOW;
 
+        if (Lists.isInstagram(pkg)) {
+            if (temp(p, "ig")) return ALLOW;
+            return new Verdict(BLOCK, "Instagram закрыт",
+                    "Открой его на главном экране «Фокуса»:\nкнопки 2, 3, 15 или 30 минут, без кода.",
+                    R.drawable.ill_block, 0, false);
+        }
+
         if (Lists.isTelegram(pkg) && !temp(p, "tg")) {
             return new Verdict(BLOCK, "Telegram закрыт",
                     "Открой его на главном экране «Фокуса»:\nкнопки 2, 5, 10 или 15 минут, без кода.",

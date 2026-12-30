@@ -11,13 +11,16 @@ final class Net {
 
     /** Фильтр видео — NextDNS (профиль «Фокус»), подключённый как «Частный DNS». VPN не нужен. */
     static final String NEXTDNS = "b7f741.dns.nextdns.io";
+    /** Тот же фильтр, но Instagram разрешён: включается на время кнопки «Instagram». */
+    static final String NEXTDNS_IG = "1bf3b9.dns.nextdns.io";
 
     /** Включён ли «Частный DNS» с фильтром NextDNS. */
     static boolean dnsFilterOn(Context c) {
         try {
             ContentResolver cr = c.getContentResolver();
             return "hostname".equals(Settings.Global.getString(cr, "private_dns_mode"))
-                    && NEXTDNS.equalsIgnoreCase(Settings.Global.getString(cr, "private_dns_specifier"));
+                    && (NEXTDNS.equalsIgnoreCase(Settings.Global.getString(cr, "private_dns_specifier"))
+                    || NEXTDNS_IG.equalsIgnoreCase(Settings.Global.getString(cr, "private_dns_specifier")));
         } catch (Exception e) {
             return false;
         }
@@ -45,8 +48,11 @@ final class Net {
             Prefs p = new Prefs(c);
             boolean want = p.videoBlock() && !Guard.temp(p, "all") && !Guard.temp(p, "video") && !Guard.temp(p, "bank");
             ContentResolver cr = c.getContentResolver();
-            if (want && !dnsFilterOn(c)) {
-                Settings.Global.putString(cr, "private_dns_specifier", NEXTDNS);
+            String target = Guard.temp(p, "ig") ? NEXTDNS_IG : NEXTDNS;
+            boolean right = "hostname".equals(Settings.Global.getString(cr, "private_dns_mode"))
+                    && target.equalsIgnoreCase(Settings.Global.getString(cr, "private_dns_specifier"));
+            if (want && !right) {
+                Settings.Global.putString(cr, "private_dns_specifier", target);
                 Settings.Global.putString(cr, "private_dns_mode", "hostname");
             } else if (!want && dnsFilterOn(c)) {
                 Settings.Global.putString(cr, "private_dns_mode", "opportunistic");

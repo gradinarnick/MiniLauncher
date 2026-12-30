@@ -20,6 +20,7 @@ public class FocusWidget extends AppWidgetProvider {
     static final String ACTION = "com.kolya.minilauncher.WIDGET";
     private static final int[] TG = {2, 5, 10, 15};
     private static final int[] GRAY = {2, 5, 10, 15, 20};
+    private static final int[] IG = {2, 3, 15, 30};
 
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -67,6 +68,23 @@ public class FocusWidget extends AppWidgetProvider {
                     break;
                 }
             }
+        } else if (a.startsWith("ig") && !a.equals("ig_close")) {
+            int min = parse(a.substring(2));
+            p.setUntil("ig", now + min * 60_000L);
+            Net.enforcePrivateDns(c);
+            msg = "Instagram открыт до " + Guard.clock(p.until("ig"));
+            for (String pkg : new String[]{"com.instagram.android", "com.instagram.lite"}) {
+                Intent li = c.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (li != null) {
+                    li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { c.startActivity(li); } catch (Exception ignored) { }
+                    break;
+                }
+            }
+        } else if (a.equals("ig_close")) {
+            p.setUntil("ig", 0);
+            Net.enforcePrivateDns(c);
+            msg = "Instagram снова закрыт";
         } else if (a.equals("tg_close")) {
             p.setUntil("tg", 0);
             msg = "Telegram снова закрыт";
@@ -117,21 +135,76 @@ public class FocusWidget extends AppWidgetProvider {
             java.util.Map<android.util.SizeF, RemoteViews> map = new java.util.HashMap<>();
             map.put(new android.util.SizeF(110f, 50f), build(c, SMALL));
             map.put(new android.util.SizeF(300f, 50f), build(c, WIDE));
-            map.put(new android.util.SizeF(240f, 110f), build(c, MEDIUM));
-            map.put(new android.util.SizeF(250f, 250f), build(c, LARGE));
+            map.put(new android.util.SizeF(240f, 120f), build(c, MEDIUM));
+            map.put(new android.util.SizeF(250f, 220f), build(c, LARGE));
             v = new RemoteViews(map);
         } else {
             Bundle o = m.getAppWidgetOptions(id);
             int w = o == null ? 250 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
             int h = o == null ? 110 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
-            v = build(c, h < 110 ? (w >= 300 ? WIDE : SMALL) : w < 240 ? SMALL : h >= 250 && w >= 250 ? LARGE : MEDIUM);
+            v = build(c, h < 120 ? (w >= 300 ? WIDE : SMALL) : w < 240 ? SMALL : h >= 220 && w >= 250 ? LARGE : MEDIUM);
         }
         m.updateAppWidget(id, v);
     }
 
     private static RemoteViews build(Context c, int size) {
-        int layout = size == SMALL ? R.layout.widget_small : size == WIDE ? R.layout.widget_wide
-                : size == MEDIUM ? R.layout.widget_medium : R.layout.widget_large;
+        if (size == SMALL || size == WIDE) return buildTiles(c, size);
+        // Средний и большой: компактный пульт, по строке на функцию, кнопки минут прямо в строке.
+        RemoteViews v = new RemoteViews(c.getPackageName(), size == MEDIUM ? R.layout.widget_medium : R.layout.widget_large);
+        Prefs p = new Prefs(c);
+        long now = System.currentTimeMillis();
+
+        long ytUntil = p.until("video");
+        boolean yt = ytUntil > now;
+        int left = p.freeLeft();
+        if (!row(c, v, "yt", yt, ytUntil, "yt_close")) {
+            v.setTextViewText(R.id.c_yt, left > 0 ? "Смотреть " + Prefs.FREE_MINUTES + " мин · ещё " + left : "На сегодня всё");
+            click(c, v, R.id.c_yt, "yt");
+        }
+        long tgUntil = p.until("tg"), igUntil = p.until("ig");
+        boolean tg = tgUntil > now, ig = igUntil > now;
+        if (!row(c, v, "tg", tg, tgUntil, "tg_close")) for (int m : TG) click(c, v, idOf(c, "c_tg" + m), "tg" + m);
+        if (!row(c, v, "ig", ig, igUntil, "ig_close")) for (int m : IG) click(c, v, idOf(c, "c_ig" + m), "ig" + m);
+        if (size == MEDIUM) return v;
+
+        long grUntil = p.until("gray"), bkUntil = p.until("bank");
+        boolean gr = grUntil > now, bk = bkUntil > now;
+        if (!row(c, v, "gr", gr, grUntil, "gray_close")) for (int m : GRAY) click(c, v, idOf(c, "c_gr" + m), "gray" + m);
+        if (!row(c, v, "bk", bk, bkUntil, "bank_close")) {
+            String bankName = p.bankApp() != null ? AppRepository.label(c, p.bankApp()) : "банк";
+            v.setTextViewText(R.id.c_bk, "Открыть " + bankName + " на 10 мин");
+            Intent bi = new Intent(c, MainActivity.class).putExtra("page", "bank")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            v.setOnClickPendingIntent(R.id.c_bk, PendingIntent.getActivity(c, 7301, bi,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        boolean night = Guard.nightNow(p);
+        long ntUntil = p.until("night");
+        boolean nightOpen = ntUntil > now;
+        show(v, R.id.r_nt, night);
+        if (night && !row(c, v, "nt", nightOpen, ntUntil, "night_close")) {
+            v.setTextViewText(R.id.c_nt, "Открыть всё на 2 мин");
+            click(c, v, R.id.c_nt, "night");
+        }
+        String status = bk ? "защита выключена для банка" : yt || tg || ig || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
+        v.setTextViewText(R.id.w_status, status);
+        return v;
+    }
+
+    /** Строка пульта. Открыто — вместо кнопок минут одна плашка «до 14:20 · закрыть». Возвращает open. */
+    private static boolean row(Context c, RemoteViews v, String key, boolean open, long until, String closeAction) {
+        int chips = idOf(c, "r_" + key + "_chips"), state = idOf(c, "r_" + key + "_state");
+        show(v, chips, !open);
+        show(v, state, open);
+        if (open) {
+            v.setTextViewText(state, "до " + Guard.clock(until) + " · закрыть");
+            click(c, v, state, closeAction);
+        }
+        return open;
+    }
+
+    private static RemoteViews buildTiles(Context c, int size) {
+        int layout = size == SMALL ? R.layout.widget_small : R.layout.widget_wide;
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
         Prefs p = new Prefs(c);
         long now = System.currentTimeMillis();
@@ -164,20 +237,6 @@ public class FocusWidget extends AppWidgetProvider {
             v.setOnClickPendingIntent(R.id.t_bk, PendingIntent.getActivity(c, 7301, bi,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         }
-        if (size != LARGE) return v;
-
-        for (int min : TG) click(c, v, idOf(c, "c_tg" + min), "tg" + min);
-        for (int min : GRAY) click(c, v, idOf(c, "c_gr" + min), "gray" + min);
-        show(v, R.id.c_tg, !tg);
-        show(v, R.id.c_gr, !gr);
-        boolean night = Guard.nightNow(p), nightOpen = p.until("night") > now;
-        show(v, R.id.w_night, night);
-        if (night) {
-            v.setTextViewText(R.id.w_night_text, nightOpen ? "Ночь выключена до " + Guard.clock(p.until("night")) + " · вернуть" : "Ночь: открыть всё на 2 минуты");
-            click(c, v, R.id.w_night, nightOpen ? "night_close" : "night");
-        }
-        String status = bk ? "защита выключена для банка" : yt || tg || gr || nightOpen ? "открыто на время" : night ? "ночной режим" : "всё под защитой";
-        v.setTextViewText(R.id.w_status, status);
         return v;
     }
 

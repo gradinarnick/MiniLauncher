@@ -331,6 +331,11 @@ final class Lists {
                 || pkg.equals("nekox.messenger") || pkg.startsWith("tw.nekomimi.") || pkg.startsWith("com.exteragram."));
     }
 
+    /** Instagram: закрыт как видео (Reels), открывается кнопками на 2, 3, 15 или 30 минут без кода. */
+    static boolean isInstagram(String pkg) {
+        return "com.instagram.android".equals(pkg) || "com.instagram.lite".equals(pkg);
+    }
+
     static boolean isVideoApp(String pkg) {
         if (VIDEO_APPS.contains(pkg)) return true;
         String p = pkg.toLowerCase(Locale.ROOT);
