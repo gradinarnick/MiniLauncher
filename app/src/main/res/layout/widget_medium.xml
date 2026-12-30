@@ -1,42 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Виджет «Фокуса», дизайн 3: нейтральные плитки, тонкие цветные значки в полупрозрачных кружках. -->
+<!-- Виджет «Фокуса», дизайн 4 (30.12.2026): компактный пульт, одна строка на функцию, кнопки минут прямо в строке. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background" android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@drawable/wg_bg" android:orientation="vertical" android:padding="10dp">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/t_yt" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:background="@drawable/wg_tile_yt" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
-            <ImageView android:id="@+id/t_yt_ic" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/wg_dot_yt" android:padding="9dp" android:src="@drawable/wg_ic_play" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
-                <TextView android:id="@+id/t_yt_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="YouTube" android:textColor="@color/wg_text" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/t_yt_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10 мин" android:textColor="@color/wg_muted" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-            </LinearLayout>
+    android:background="@drawable/wg_bg" android:orientation="vertical" android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <LinearLayout android:id="@+id/r_yt" android:layout_width="match_parent" android:layout_height="30dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/wg_dot_yt" android:padding="6dp" android:src="@drawable/wg_ic_play" />
+        <TextView android:layout_width="70dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="YouTube" android:textColor="@color/wg_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:id="@+id/r_yt_chips" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/c_yt" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/t_tg" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp"
-            android:background="@drawable/wg_tile_tg" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
-            <ImageView android:id="@+id/t_tg_ic" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/wg_dot_tg" android:padding="9dp" android:src="@drawable/wg_ic_send" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
-                <TextView android:id="@+id/t_tg_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Telegram" android:textColor="@color/wg_text" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/t_tg_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 мин" android:textColor="@color/wg_muted" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-            </LinearLayout>
-        </LinearLayout>
+        <TextView android:id="@+id/r_yt_state" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:visibility="gone"
+            android:background="@drawable/wg_chip_open" android:gravity="center" android:textColor="@color/wg_on_open" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="8dp" android:orientation="horizontal">
-        <LinearLayout android:id="@+id/t_gr" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
-            android:background="@drawable/wg_tile_gr" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
-            <ImageView android:id="@+id/t_gr_ic" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/wg_dot_gr" android:padding="9dp" android:src="@drawable/wg_ic_palette" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
-                <TextView android:id="@+id/t_gr_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Цвет" android:textColor="@color/wg_text" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/t_gr_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="5 мин" android:textColor="@color/wg_muted" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-            </LinearLayout>
+    <LinearLayout android:id="@+id/r_tg" android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/wg_dot_tg" android:padding="6dp" android:src="@drawable/wg_ic_send" />
+        <TextView android:layout_width="70dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Telegram" android:textColor="@color/wg_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:id="@+id/r_tg_chips" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/c_tg2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="2" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_tg5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="5" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_tg10" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="10" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_tg15" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="15" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
         </LinearLayout>
-        <LinearLayout android:id="@+id/t_bk" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp"
-            android:background="@drawable/wg_tile_bk" android:orientation="horizontal" android:gravity="center_vertical" android:paddingStart="10dp" android:paddingEnd="10dp">
-            <ImageView android:id="@+id/t_bk_ic" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/wg_dot_bk" android:padding="9dp" android:src="@drawable/wg_ic_bank" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:orientation="vertical">
-                <TextView android:id="@+id/t_bk_title" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Банк" android:textColor="@color/wg_text" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
-                <TextView android:id="@+id/t_bk_sub" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10 мин" android:textColor="@color/wg_muted" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" />
-            </LinearLayout>
+        <TextView android:id="@+id/r_tg_state" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:visibility="gone"
+            android:background="@drawable/wg_chip_open" android:gravity="center" android:textColor="@color/wg_on_open" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/r_ig" android:layout_width="match_parent" android:layout_height="30dp" android:layout_marginTop="6dp" android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:background="@drawable/wg_dot_ig" android:padding="6dp" android:src="@drawable/wg_ic_camera" />
+        <TextView android:layout_width="70dp" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Instagram" android:textColor="@color/wg_text" android:textSize="13sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:id="@+id/r_ig_chips" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:orientation="horizontal">
+            <TextView android:id="@+id/c_ig2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="2" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_ig3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="3" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_ig15" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="15" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
+            <TextView android:id="@+id/c_ig30" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="5dp"
+                android:background="@drawable/wg_chip" android:gravity="center" android:text="30" android:textColor="@color/wg_text" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" />
         </LinearLayout>
+        <TextView android:id="@+id/r_ig_state" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:visibility="gone"
+            android:background="@drawable/wg_chip_open" android:gravity="center" android:textColor="@color/wg_on_open" android:textSize="12sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>
 </LinearLayout>
