@@ -68,6 +68,8 @@ public class MainActivity extends Activity {
 
     /** Новый ключ, который ещё не подтверждён кодом. */
     private String pendingSecret;
+    /** Ключ взят из Google Authenticator по QR (не показываем свой QR, только проверка кода). */
+    private boolean pendingImported;
     private String unlockScope = "all";
     private AppEntry unlockApp;
     private int unlockMinutes = 15;
@@ -182,6 +184,10 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_VPN && res == RESULT_OK) FilterVpn.start(this);
+        if (req == QrScanActivity.REQ) {
+            if (res == RESULT_OK && data != null) keyScanned(data.getStringExtra("text"));
+            return;
+        }
         handler.postDelayed(this::render, 800);
     }
 
@@ -1779,8 +1785,12 @@ public class MainActivity extends Activity {
         col.addView(rekey, Ui.lp(this, MATCH, WRAP, 16));
         rekey.setOnClickListener(v -> requireCode("Сменить ключ.", () -> {
             pendingSecret = Totp.newSecret();
+            pendingImported = false;
             render();
         }));
+        TextView rescan = Ui.button(this, "Взять ключ из Google Authenticator (QR)", Ui.BTN_SOFT);
+        col.addView(rescan, Ui.lp(this, MATCH, WRAP, 10));
+        rescan.setOnClickListener(v -> requireCode("Сменить ключ на ключ из Google Authenticator.", this::scanKey));
         TextView del = Ui.button(this, "Удалить «Фокус»", Ui.BTN_DANGER);
         col.addView(del, Ui.lp(this, MATCH, WRAP, 10));
         del.setOnClickListener(v -> requireCode("Удалить «Фокус» с телефона.", this::uninstall));
@@ -1798,10 +1808,21 @@ public class MainActivity extends Activity {
             col.addView(show, Ui.lp(this, MATCH, WRAP, 16));
             show.setOnClickListener(v -> {
                 pendingSecret = Totp.newSecret();
+                pendingImported = false;
                 render();
             });
+            TextView scan = Ui.button(this, "Сканировать QR из Google Authenticator", Ui.BTN_SOFT);
+            col.addView(scan, Ui.lp(this, MATCH, WRAP, 10));
+            scan.setOnClickListener(v -> scanKey());
+            TextView how = Ui.text(this, "Если ключ «Fokus» уже есть в Google Authenticator: там меню → «Перенести аккаунты» → «Экспортировать» → QR-код наводишь сюда.", 13, Ui.SUB, false);
+            col.addView(how, Ui.lp(this, MATCH, WRAP, 8));
             return;
         }
+        if (pendingImported) {
+            LinearLayout got = section(col, null);
+            got.addView(bullet("Ключ взят из Google Authenticator"));
+            got.addView(bullet("Проверь: введи 6 цифр этого аккаунта прямо сейчас"));
+        } else {
         LinearLayout card = section(col, "1. Google Authenticator → «+» → «Сканировать QR-код»");
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         Bitmap qr = qr("otpauth://totp/Fokus:" + Uri.encode(Build.MODEL) + "?secret=" + pendingSecret
@@ -1819,8 +1840,9 @@ public class MainActivity extends Activity {
         key.setGravity(Gravity.CENTER);
         key.setTextIsSelectable(true);
         card.addView(key, Ui.lp(this, WRAP, WRAP, 6));
+        }
 
-        LinearLayout check = section(col, "2. Введи 6 цифр из приложения");
+        LinearLayout check = section(col, pendingImported ? "Код из Google Authenticator" : "2. Введи 6 цифр из приложения");
         EditText et = codeField();
         check.addView(et);
         TextView err = Ui.text(this, "", 14, Ui.RED, false);
@@ -1832,6 +1854,7 @@ public class MainActivity extends Activity {
             if (Totp.verify(prefs, pendingSecret, et.getText().toString())) {
                 prefs.setSecret(pendingSecret);
                 pendingSecret = null;
+                pendingImported = false;
                 toast("Ключ сохранён");
                 goBack();
             } else {
@@ -1843,8 +1866,50 @@ public class MainActivity extends Activity {
         col.addView(cancel, Ui.lp(this, MATCH, WRAP, 10));
         cancel.setOnClickListener(v -> {
             pendingSecret = null;
+            pendingImported = false;
             goBack();
         });
+    }
+
+    /** Камера: QR экспорта Google Authenticator или обычный QR ключа otpauth://. */
+    private void scanKey() {
+        try {
+            startActivityForResult(QrScanActivity.intent(this), QrScanActivity.REQ);
+        } catch (Exception e) {
+            toast("Камера не открылась");
+        }
+    }
+
+    private void keyScanned(String text) {
+        java.util.List<KeyImport.Account> all = KeyImport.parse(text);
+        if (all.isEmpty()) {
+            toast("В этом QR-коде нет ключа Google Authenticator");
+            return;
+        }
+        java.util.List<KeyImport.Account> fk = new java.util.ArrayList<>();
+        for (KeyImport.Account a : all) if (a.isFokus()) fk.add(a);
+        java.util.List<KeyImport.Account> list = fk.size() == 1 ? fk : all;
+        if (list.size() == 1) {
+            useKey(list.get(0));
+            return;
+        }
+        LinearLayout c = Ui.col(this);
+        c.addView(Ui.text(this, "Какой ключ взять?", 20, Ui.INK, true));
+        Dialog[] d = new Dialog[1];
+        for (KeyImport.Account a : list) {
+            TextView b = Ui.button(this, a.title(), a.isFokus() ? Ui.BTN_PRIMARY : Ui.BTN_SOFT);
+            b.setOnClickListener(v -> { d[0].dismiss(); useKey(a); });
+            c.addView(b, Ui.lp(this, MATCH, WRAP, 10));
+        }
+        d[0] = Ui.sheet(this, c);
+    }
+
+    private void useKey(KeyImport.Account a) {
+        pendingSecret = a.secret;
+        pendingImported = true;
+        if (current != keyPage) open(keyPage);
+        else render();
+        toast("Ключ «" + a.title() + "» взят. Введи его код для проверки");
     }
 
     private Bitmap qr(String text, int size) {
